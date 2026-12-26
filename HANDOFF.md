@@ -1,8 +1,8 @@
 # Resume here
 
-**Current state** · Documentation baseline 0.3 (Git initialized on `main`). [M0-01](TASKS.md) and [M0-02](TASKS.md) are **DONE** (documentation only): identity spec [specs/002-identity.md](specs/002-identity.md), acceptance cases [specs/002-acceptance.md](specs/002-acceptance.md) (`IDN01`–`IDN22`), and Working decisions `D16`–`D19` in [docs/DECISIONS.md](docs/DECISIONS.md) (Keycloak self-hosted OIDC baseline, `acr`/`auth_time` MFA mapping, back-channel logout + 5-min revocation freshness, uniform `404 INVITATION_INVALID`, deterministic mock OIDC harness, same-site `__Host-` proxy topology). No application, runtime environment, migration, package scripts or CI has been created yet. All milestones remain pending.
+**Current state** · Git on `main`. [M0-01](TASKS.md) and [M0-02](TASKS.md) are **DONE** (docs). [M0-03](TASKS.md) is **BLOCKED**: backend scaffold (`backend/`, `infra/compose.yml`, `infra/postgres/init-roles.sql`), isolated Python 3.12 venv + `backend/requirements.lock`, `ruff` (pass), `mypy --strict` (pass), and unit health tests (`3 passed`) are complete, but live disposable PostgreSQL verification could not run because neither Docker nor PostgreSQL is installed locally.
 
-**Next task** · M0-03 in [TASKS](TASKS.md). Backend scaffold and isolated local PostgreSQL. Pin versions. Verify clean install, health checks and disposable test database connection.
+**Next task** · Unblock **M0-03** in [TASKS](TASKS.md) by installing/starting PostgreSQL 16 (or Docker Desktop for `infra/compose.yml` `postgres_test`), then run `TEST_DATABASE_URL=postgresql+psycopg://clinic_app:local_dev_only@127.0.0.1:5433/clinic_test .\.venv\Scripts\pytest.exe -m integration` from `backend/`. Once green, mark `M0-03` `DONE` and proceed to `M0-04`.
 
 ## Start a session
 

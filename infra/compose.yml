@@ -1,0 +1,40 @@
+services:
+  postgres:
+    image: postgres:16.6-alpine
+    container_name: clinic-postgres-dev
+    environment:
+      POSTGRES_DB: clinic_dev
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local_dev_only}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - clinic_pg_data:/var/lib/postgresql/data
+      - ./postgres/init-roles.sql:/docker-entrypoint-initdb.d/01-init-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d clinic_dev"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  postgres_test:
+    image: postgres:16.6-alpine
+    container_name: clinic-postgres-test
+    environment:
+      POSTGRES_DB: clinic_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_TEST_PASSWORD:-local_dev_only}
+    ports:
+      - "127.0.0.1:5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    volumes:
+      - ./postgres/init-roles.sql:/docker-entrypoint-initdb.d/01-init-roles.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d clinic_test"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  clinic_pg_data:

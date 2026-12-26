@@ -1,0 +1,67 @@
+from collections.abc import Awaitable, Callable
+
+from fastapi import FastAPI, Request, Response
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+from app.core.errors import build_error_response, register_exception_handlers
+from app.core.request_context import generate_request_id, get_request_id, set_request_id
+from app.core.settings import get_settings
+from app.infrastructure.database import check_db_connection
+
+
+class HealthResponse(BaseModel):
+    status: str
+
+
+def create_app() -> FastAPI:
+    settings = get_settings()
+    # Disable interactive docs in production (S06).
+    docs_url = None if settings.is_production else "/docs"
+    redoc_url = None if settings.is_production else "/redoc"
+    openapi_url = None if settings.is_production else "/openapi.json"
+
+    app = FastAPI(
+        title=settings.app_name,
+        version="0.1.0",
+        docs_url=docs_url,
+        redoc_url=redoc_url,
+        openapi_url=openapi_url,
+    )
+
+    register_exception_handlers(app)
+
+    @app.middleware("http")
+    async def request_id_middleware(
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
+        req_id = request.headers.get("X-Request-Id") or generate_request_id()
+        set_request_id(req_id)
+        response = await call_next(request)
+        response.headers["X-Request-Id"] = get_request_id()
+        return response
+
+    @app.get("/health/live", response_model=HealthResponse, tags=["health"])
+    async def health_live() -> HealthResponse:
+        return HealthResponse(status="ok")
+
+    @app.get(
+        "/health/ready",
+        response_model=HealthResponse,
+        responses={503: {"description": "Database unavailable"}},
+        tags=["health"],
+    )
+    async def health_ready() -> Response:
+        if not check_db_connection():
+            return build_error_response("SERVICE_UNAVAILABLE", "unavailable", 503)
+        return JSONResponse(
+            status_code=200,
+            content=HealthResponse(status="ready").model_dump(),
+            headers={"Cache-Control": "no-store"},
+        )
+
+    return app
+
+
+app = create_app()

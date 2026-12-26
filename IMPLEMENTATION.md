@@ -56,3 +56,20 @@ Checks skipped and reason: Runtime, DB, Keycloak container, and OIDC mock harnes
 Risks, rollback and open decisions: D16–D19 are Working (not user-confirmed). Keycloak can be swapped by changing OIDC_ISSUER, OIDC_CLIENT_ID, and acr mapping config since internal identity relies solely on (iss, sub). No runtime rollback needed.
 Next eligible task: M0-03
 ```
+
+### M0-03 · Backend scaffold and isolated local PostgreSQL
+
+```text
+Task / status / revision: M0-03 / BLOCKED (scaffold & unit checks DONE; waiting on local PostgreSQL/Docker) / commit pending
+Requirements and test IDs: D02, S04, S06; health checks; test_health_* (unit), test_disposable_postgres_connection (integration, skipped)
+Files changed: backend/pyproject.toml, backend/requirements.lock, backend/.env.example, backend/alembic.ini, backend/migrations/{env.py,script.py.mako}, backend/app/{__init__.py,main.py,core/*,infrastructure/*}, backend/tests/{unit/test_health.py,integration/test_db_connection.py}, infra/compose.yml, infra/postgres/init-roles.sql, TASKS.md, IMPLEMENTATION.md, HANDOFF.md
+Checks run, working directory and observed results:
+  - Python 3.12.10 venv + pip install -e ".[dev]" in C:\Code\clinic-management\backend -> exit 0; locked versions written to requirements.lock (fastapi 0.115.14, pydantic 2.14.4, sqlalchemy 2.0.59, alembic 1.14.1, psycopg 3.2.13, pytest 8.4.2, ruff 0.8.6, mypy 1.14.1).
+  - .\.venv\Scripts\ruff.exe check app tests (after adding known-first-party=["app"]) -> exit 0, "All checks passed!".
+  - .\.venv\Scripts\mypy.exe app -> exit 0, "Success: no issues found in 8 source files".
+  - .\.venv\Scripts\pytest.exe -> exit 0, "3 passed, 1 skipped, 1 warning in 3.14s" (integration test skipped because TEST_DATABASE_URL is not set).
+Checks skipped and reason:
+  - Live PostgreSQL connection & Docker compose startup skipped: docker, docker compose, and psql are not installed on this machine (C:\Program Files\PostgreSQL and C:\Program Files\Docker absent).
+Risks, rollback and open decisions: Cannot advance to M0-04/M0-05 database verification until Docker Desktop or PostgreSQL 16 is installed and infra/compose.yml postgres_test passes test_disposable_postgres_connection. Note: local_dev_only passwords in infra/ and .env.example are strictly for disposable local containers. Rollback: git revert.
+Next eligible task: Unblock M0-03 by starting PostgreSQL 16 (docker compose -f infra/compose.yml up -d postgres_test) and running TEST_DATABASE_URL=postgresql+psycopg://clinic_app:local_dev_only@127.0.0.1:5433/clinic_test .\.venv\Scripts\pytest.exe -m integration
+```
