@@ -1,8 +1,8 @@
 # Resume here
 
-**Current state** · Git on `main`. [M0-01](TASKS.md)–[M0-07](TASKS.md) are **DONE**. OpenAPI snapshot (`contracts/openapi.json`) and generated TypeScript types (`frontend/lib/api/generated/types.ts`) are verified drift-free. `ruff`, `mypy --strict`, and all `16/16` backend tests pass.
+**Current state** · Git on `main`. [M0-01](TASKS.md)–[M0-08](TASKS.md) are **DONE**. MedNearby parity inventory (`design/PARITY_INVENTORY.md` from `Nearby@df86a05`), minimal standalone localized shell (`frontend/`), and scope-clearing unit tests (`npm run test:scope`, 2/2 pass) are committed. Visual screenshot QA at 390/768/1440px is deferred until Next.js + Playwright are installed.
 
-**Next task** · M0-08 in [TASKS](TASKS.md). Inventory MedNearby primitives (read-only from `C:\Code\med-nearby`), scaffold localized frontend shell displaying authorized branch, and verify scope clearing.
+**Next task** · M0-09 in [TASKS](TASKS.md). Wire clean-install CI workflow (`.github/workflows/ci.yml`), document actual commands, and complete M0 threat, migration, contract, and access review.
 
 ## Start a session
 

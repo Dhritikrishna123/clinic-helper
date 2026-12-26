@@ -1,0 +1,9 @@
+{
+  "name": "clinic-management-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:scope": "node --test lib/api/scope.test.ts"
+  }
+}

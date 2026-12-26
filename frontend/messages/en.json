@@ -1,0 +1,15 @@
+{
+  "shell": {
+    "brand": "Clinic Desk",
+    "branchLabel": "Active branch",
+    "dateLabel": "Local date",
+    "accountLabel": "Account",
+    "logout": "Sign out",
+    "loading": "Loading authorized branch context...",
+    "empty": "No branch is currently assigned to this account.",
+    "forbidden": "Access to this branch is not permitted.",
+    "privacyTitle": "Screen locked for privacy",
+    "privacyHint": "Verify your identity to unlock the desk.",
+    "notReserved": "Not reserved"
+  }
+}

@@ -1,0 +1,57 @@
+/* Clinic Management design tokens aligned with MedNearby (restrained teal + opaque data surfaces). */
+:root {
+  --brand: #0f766e;
+  --brand-hover: #115e59;
+  --surface: #ffffff;
+  --surface-muted: #f4f7f7;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --border: #cbd5e1;
+  --focus-ring: #0d9488;
+  --radius-md: 0.5rem;
+  --touch-target-min: 44px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --brand: #2dd4bf;
+    --brand-hover: #5eead4;
+    --surface: #0f172a;
+    --surface-muted: #1e293b;
+    --text-primary: #f8fafc;
+    --text-secondary: #cbd5e1;
+    --border: #334155;
+    --focus-ring: #2dd4bf;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Source Sans 3", system-ui, -apple-system, sans-serif;
+  background: var(--surface-muted);
+  color: var(--text-primary);
+}
+
+h1, h2, h3 {
+  font-family: "Lexend", system-ui, -apple-system, sans-serif;
+}
+
+button, a, select, input {
+  min-height: var(--touch-target-min);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

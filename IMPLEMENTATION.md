@@ -146,3 +146,18 @@ Checks skipped and reason: TypeScript compiler check runs once frontend/ package
 Risks, rollback and open decisions: Custom zero-dependency generator keeps M0 reproducible without npm registry pulls; can swap to openapi-typescript in later milestones if desired. Rollback: git revert.
 Next eligible task: M0-08
 ```
+
+### M0-08 · MedNearby inventory, localized shell, and scope clearing
+
+```text
+Task / status / revision: M0-08 / DONE (visual screenshot QA deferred to Next.js + Playwright) / commit pending
+Requirements and test IDs: design/DESIGN.md, docs/MEDNEARBY.md, S02, T11, IDN17; npm run test:scope
+Files changed: design/PARITY_INVENTORY.md, frontend/{package.json,tsconfig.json,messages/en.json,app/globals.css,app/[locale]/layout.tsx,app/[locale]/page.tsx,lib/api/scope.ts,lib/api/scope.test.ts}, TASKS.md, IMPLEMENTATION.md, HANDOFF.md
+Checks run, working directory and observed results:
+  - Read-only inspection of C:\Code\med-nearby\Nearby (rev df86a05) -> 23 UI primitives catalogued; zero edits made to MedNearby.
+  - npm run test:scope in C:\Code\clinic-management\frontend (Node v26.15.1) -> exit 0, "tests 2, pass 2, fail 0" (IDN17/T11 old-scope response discard & S02 clearAll).
+Checks skipped and reason:
+  - Next.js build, tsc, and Playwright screenshot QA at 390x844 / 768x1024 / 1440x900 skipped: next, typescript, and Playwright binaries are not installed in frontend/ yet. No visual verification is claimed.
+Risks, rollback and open decisions: Full Next.js + Tailwind + Playwright visual parity check must run before M3-03/pilot UI sign-off. Rollback: git revert.
+Next eligible task: M0-09
+```
