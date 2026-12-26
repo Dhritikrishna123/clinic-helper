@@ -39,11 +39,36 @@ export interface ContextSelectRequest {
   orgId: string;
 }
 
+export interface CreateEngagementRequest {
+  branchIds: Array<string>;
+  defaultMode: "SLOT" | "TOKEN";
+  feePaise: number;
+  practitionerId: string;
+}
+
+export interface CreatePractitionerRequest {
+  displayName: string;
+  registrationAuthority: string;
+  registrationNumber: string;
+}
+
 export interface DeskShellResponse {
   branchId: string;
   orgId: string;
   role: "OWNER" | "RECEPTION" | "DOCTOR";
   sessions: Array<Record<string, unknown>>;
+}
+
+export interface EngagementResponse {
+  branchIds: Array<string>;
+  defaultMode: "SLOT" | "TOKEN";
+  displayName: string;
+  engagementId: string;
+  feePaise?: number | null;
+  orgId: string;
+  practitionerId: string;
+  status: "ACTIVE" | "INACTIVE";
+  version: number;
 }
 
 export interface EntitlementsInput {
@@ -85,6 +110,16 @@ export interface InvitationIssuedResponse {
 
 export interface LogoutResponse {
   loggedOut: boolean;
+}
+
+export interface PractitionerResponse {
+  displayName: string;
+  linkedAccountId: string | null;
+  practitionerId: string;
+  registrationAuthority: string;
+  registrationNumber: string;
+  verificationStatus: "PENDING" | "VERIFIED" | "SUSPENDED";
+  version: number;
 }
 
 export interface ProvisionOrganizationRequest {
@@ -130,4 +165,10 @@ export interface ValidationError {
   loc: Array<string | number>;
   msg: string;
   type: string;
+}
+
+export interface VerifyPractitionerRequest {
+  expectedVersion: number;
+  linkedAccountId?: string | null;
+  status: "VERIFIED" | "SUSPENDED";
 }

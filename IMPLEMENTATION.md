@@ -203,3 +203,20 @@ Checks skipped and reason: None for M1-01 backend.
 Risks, rollback and open decisions: Never replay raw invite tokens on idempotency replay. Discover invite via digest policy without locking before Rank 1 org lock + Rank 6 FOR UPDATE. Rollback: git revert + alembic downgrade -1.
 Next eligible task: M1-02
 ```
+
+### M1-02 · Practitioner verification and branch engagements
+
+```text
+Task / status / revision: M1-02 / DONE / commit pending
+Requirements and test IDs: P02, D05, S01, S03, S04, I01; A03, PRC01–PRC06
+Files changed: specs/004-practitioners.md, backend/migrations/versions/0005_m1_practitioners.py, backend/app/modules/practitioners/{__init__.py,schemas.py,service.py,routes.py}, backend/app/main.py, contracts/openapi.json, frontend/lib/api/generated/types.ts, backend/tests/security/test_m1_02_practitioners.py, TASKS.md, IMPLEMENTATION.md
+Checks run (C:\Code\clinic-management\backend):
+  - alembic upgrade head -> downgrade -1 -> upgrade head (0005_m1_practitioners) -> exit 0.
+  - scripts/export_openapi.py -> regenerated OpenAPI & TS types.
+  - ruff check app tests migrations scripts -> All checks passed.
+  - mypy app -> Success: no issues found in 27 source files.
+  - pytest tests/security/test_m1_02_practitioners.py -> 1 passed in 4.17s.
+Checks skipped and reason: None for M1-02.
+Risks, rollback and open decisions: Doctor response excludes feePaise via exclude_none=True. Rollback: git revert + alembic downgrade -1.
+Next eligible task: M1-03
+```

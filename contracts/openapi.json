@@ -208,6 +208,78 @@
         "title": "ContextSelectRequest",
         "type": "object"
       },
+      "CreateEngagementRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "branchIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Branchids",
+            "type": "array"
+          },
+          "defaultMode": {
+            "enum": [
+              "SLOT",
+              "TOKEN"
+            ],
+            "title": "Defaultmode",
+            "type": "string"
+          },
+          "feePaise": {
+            "maximum": 10000000.0,
+            "minimum": 0.0,
+            "title": "Feepaise",
+            "type": "integer"
+          },
+          "practitionerId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Practitionerid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "practitionerId",
+          "feePaise",
+          "defaultMode",
+          "branchIds"
+        ],
+        "title": "CreateEngagementRequest",
+        "type": "object"
+      },
+      "CreatePractitionerRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "displayName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Displayname",
+            "type": "string"
+          },
+          "registrationAuthority": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Registrationauthority",
+            "type": "string"
+          },
+          "registrationNumber": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Registrationnumber",
+            "type": "string"
+          }
+        },
+        "required": [
+          "displayName",
+          "registrationAuthority",
+          "registrationNumber"
+        ],
+        "title": "CreatePractitionerRequest",
+        "type": "object"
+      },
       "DeskShellResponse": {
         "additionalProperties": false,
         "properties": {
@@ -244,6 +316,77 @@
           "sessions"
         ],
         "title": "DeskShellResponse",
+        "type": "object"
+      },
+      "EngagementResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "branchIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Branchids",
+            "type": "array"
+          },
+          "defaultMode": {
+            "enum": [
+              "SLOT",
+              "TOKEN"
+            ],
+            "title": "Defaultmode",
+            "type": "string"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "engagementId": {
+            "title": "Engagementid",
+            "type": "string"
+          },
+          "feePaise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feepaise"
+          },
+          "orgId": {
+            "title": "Orgid",
+            "type": "string"
+          },
+          "practitionerId": {
+            "title": "Practitionerid",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "engagementId",
+          "orgId",
+          "practitionerId",
+          "displayName",
+          "defaultMode",
+          "status",
+          "branchIds",
+          "version"
+        ],
+        "title": "EngagementResponse",
         "type": "object"
       },
       "EntitlementsInput": {
@@ -431,6 +574,62 @@
           "loggedOut"
         ],
         "title": "LogoutResponse",
+        "type": "object"
+      },
+      "PractitionerResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "linkedAccountId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linkedaccountid"
+          },
+          "practitionerId": {
+            "title": "Practitionerid",
+            "type": "string"
+          },
+          "registrationAuthority": {
+            "title": "Registrationauthority",
+            "type": "string"
+          },
+          "registrationNumber": {
+            "title": "Registrationnumber",
+            "type": "string"
+          },
+          "verificationStatus": {
+            "enum": [
+              "PENDING",
+              "VERIFIED",
+              "SUSPENDED"
+            ],
+            "title": "Verificationstatus",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "practitionerId",
+          "displayName",
+          "registrationAuthority",
+          "registrationNumber",
+          "verificationStatus",
+          "linkedAccountId",
+          "version"
+        ],
+        "title": "PractitionerResponse",
         "type": "object"
       },
       "ProvisionOrganizationRequest": {
@@ -648,6 +847,41 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VerifyPractitionerRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "minimum": 1.0,
+            "title": "Expectedversion",
+            "type": "integer"
+          },
+          "linkedAccountId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linkedaccountid"
+          },
+          "status": {
+            "enum": [
+              "VERIFIED",
+              "SUSPENDED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "status"
+        ],
+        "title": "VerifyPractitionerRequest",
         "type": "object"
       }
     }
@@ -926,6 +1160,120 @@
         ]
       }
     },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/engagements": {
+      "get": {
+        "operationId": "get_list_engagements_api_v1_organizations__org_id__branches__branch_id__engagements_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "title": "Branch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EngagementResponse"
+                  },
+                  "title": "Response Get List Engagements Api V1 Organizations  Org Id  Branches  Branch Id  Engagements Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get List Engagements",
+        "tags": [
+          "practitioners"
+        ]
+      },
+      "post": {
+        "operationId": "post_create_engagement_api_v1_organizations__org_id__branches__branch_id__engagements_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "title": "Branch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEngagementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngagementResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Create Engagement",
+        "tags": [
+          "practitioners"
+        ]
+      }
+    },
     "/api/v1/organizations/{org_id}/branches/{branch_id}/invitations": {
       "post": {
         "operationId": "post_issue_invitation_api_v1_organizations__org_id__branches__branch_id__invitations_post",
@@ -1127,6 +1475,67 @@
         ]
       }
     },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/practitioners": {
+      "post": {
+        "operationId": "post_create_practitioner_api_v1_organizations__org_id__branches__branch_id__practitioners_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "title": "Branch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePractitionerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PractitionerResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Create Practitioner",
+        "tags": [
+          "practitioners"
+        ]
+      }
+    },
     "/api/v1/platform/organizations": {
       "post": {
         "operationId": "post_provision_organization_api_v1_platform_organizations_post",
@@ -1165,6 +1574,58 @@
         "summary": "Post Provision Organization",
         "tags": [
           "provisioning"
+        ]
+      }
+    },
+    "/api/v1/platform/practitioners/{practitioner_id}/verify": {
+      "post": {
+        "operationId": "post_verify_practitioner_api_v1_platform_practitioners__practitioner_id__verify_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "practitioner_id",
+            "required": true,
+            "schema": {
+              "title": "Practitioner Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VerifyPractitionerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PractitionerResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Verify Practitioner",
+        "tags": [
+          "practitioners"
         ]
       }
     },
