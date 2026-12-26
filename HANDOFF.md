@@ -1,8 +1,8 @@
 # Resume here
 
-**Current state** · M0-R implemented locally. Read [verification and setup](docs/M0_REMEDIATION.md) and [R01–R08](specs/003-remediation.md). The clinic shell and backend run independently of MedNearby. Migration 0003 is required. No public release or live patient use.
+**Current state** · Git on `main`. **Milestone M0-R and M1 (`M1-01`–`M1-04`) are implemented and locally verified.** Migrations `0001`–`0007` are applied and rollback-rehearsed against PostgreSQL `16.6-alpine` (`clinic-postgres-test`). All `11/11` tenant-scoped tables enforce `FORCE ROW LEVEL SECURITY`. Backend passes `ruff`, `mypy --strict` (35 files), and `25/25` `pytest` tests (including real concurrency races for `IDN10`, `IDN12`, and `A03`). Frontend passes `eslint`, `tsc --noEmit`, `test:scope` (`2/2`), and `next build --webpack` (`Next.js 16.5.3`). No public release, remote push, or MedNearby edits.
 
-**Next task** · M1-01 after local review. Implement operator provisioning, invitations and revocation. Verify last-owner safety, A01–A02 and invitation races. Keep remote Actions verification separate. Never assume a configured remote.
+**Next task** · Independent architectural and security review of M1, then **M2-01** in [TASKS](TASKS.md) (`P07`. Operation receipts, lookup, audit, and outbox boundaries). Do not start M2 before review sign-off.
 
 ## Start a session
 

@@ -67,6 +67,13 @@ export interface CreateLeaveRequest {
   startsAt: string;
 }
 
+export interface CreatePatientRequest {
+  birthYear?: number | null;
+  displayName: string;
+  noPhoneReason?: string | null;
+  phone?: string | null;
+}
+
 export interface CreatePractitionerRequest {
   displayName: string;
   registrationAuthority: string;
@@ -159,6 +166,33 @@ export interface LeaveResponse {
 
 export interface LogoutResponse {
   loggedOut: boolean;
+}
+
+export interface PatientCandidate {
+  birthYear: number | null;
+  displayName: string;
+  localRef: string;
+  patientId: string;
+  phoneMasked: string | null;
+}
+
+export interface PatientResponse {
+  birthYear: number | null;
+  displayName: string;
+  localRef: string;
+  noPhoneReason: string | null;
+  patientId: string;
+  phoneMasked: string | null;
+  version: number;
+}
+
+export interface PatientSearchRequest {
+  query: string;
+}
+
+export interface PatientSearchResponse {
+  candidates: Array<PatientCandidate>;
+  truncated: boolean;
 }
 
 export interface PractitionerResponse {

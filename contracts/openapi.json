@@ -358,6 +358,59 @@
         "title": "CreateLeaveRequest",
         "type": "object"
       },
+      "CreatePatientRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "birthYear": {
+            "anyOf": [
+              {
+                "maximum": 2100.0,
+                "minimum": 1900.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birthyear"
+          },
+          "displayName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Displayname",
+            "type": "string"
+          },
+          "noPhoneReason": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nophonereason"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "maxLength": 24,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          }
+        },
+        "required": [
+          "displayName"
+        ],
+        "title": "CreatePatientRequest",
+        "type": "object"
+      },
       "CreatePractitionerRequest": {
         "additionalProperties": false,
         "properties": {
@@ -850,6 +903,157 @@
           "loggedOut"
         ],
         "title": "LogoutResponse",
+        "type": "object"
+      },
+      "PatientCandidate": {
+        "additionalProperties": false,
+        "properties": {
+          "birthYear": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birthyear"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "localRef": {
+            "title": "Localref",
+            "type": "string"
+          },
+          "patientId": {
+            "title": "Patientid",
+            "type": "string"
+          },
+          "phoneMasked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phonemasked"
+          }
+        },
+        "required": [
+          "patientId",
+          "localRef",
+          "displayName",
+          "phoneMasked",
+          "birthYear"
+        ],
+        "title": "PatientCandidate",
+        "type": "object"
+      },
+      "PatientResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "birthYear": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birthyear"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "localRef": {
+            "title": "Localref",
+            "type": "string"
+          },
+          "noPhoneReason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nophonereason"
+          },
+          "patientId": {
+            "title": "Patientid",
+            "type": "string"
+          },
+          "phoneMasked": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phonemasked"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "patientId",
+          "localRef",
+          "displayName",
+          "phoneMasked",
+          "noPhoneReason",
+          "birthYear",
+          "version"
+        ],
+        "title": "PatientResponse",
+        "type": "object"
+      },
+      "PatientSearchRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "query": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Query",
+            "type": "string"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "PatientSearchRequest",
+        "type": "object"
+      },
+      "PatientSearchResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/PatientCandidate"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "candidates",
+          "truncated"
+        ],
+        "title": "PatientSearchResponse",
         "type": "object"
       },
       "PractitionerResponse": {
@@ -1980,6 +2184,128 @@
         "summary": "Post Revoke Member",
         "tags": [
           "provisioning"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/patients": {
+      "post": {
+        "operationId": "post_create_patient_api_v1_organizations__org_id__branches__branch_id__patients_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "title": "Branch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePatientRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Create Patient",
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/patients/search": {
+      "post": {
+        "operationId": "post_search_patients_api_v1_organizations__org_id__branches__branch_id__patients_search_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "title": "Branch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatientSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientSearchResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Search Patients",
+        "tags": [
+          "patients"
         ]
       }
     },

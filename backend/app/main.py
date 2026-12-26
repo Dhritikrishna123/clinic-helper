@@ -11,6 +11,7 @@ from app.infrastructure.database import check_db_connection
 from app.modules.identity.provisioning_routes import router as provisioning_router
 from app.modules.identity.routes import router as identity_router
 from app.modules.identity.security import MAX_JSON_PAYLOAD_BYTES
+from app.modules.patients.routes import router as patients_router
 from app.modules.practitioners.routes import router as practitioners_router
 from app.modules.scheduling.routes import router as scheduling_router
 
@@ -39,6 +40,7 @@ def create_app() -> FastAPI:
     app.include_router(provisioning_router)
     app.include_router(practitioners_router)
     app.include_router(scheduling_router)
+    app.include_router(patients_router)
 
     @app.middleware("http")
     async def request_id_middleware(

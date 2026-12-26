@@ -238,3 +238,22 @@ Checks skipped and reason: None for M1-03.
 Risks, rollback and open decisions: btree_gist extension must be enabled by a superuser before 0006_m1_scheduling runs (added to init-roles.sql; verify in CI workflow). Rollback: git revert + alembic downgrade -1.
 Next eligible task: M1-04
 ```
+
+### M1-04 · Patient registration, lookup, and disambiguation (M1 complete)
+
+```text
+Task / status / revision: M1-04 / DONE (M1-01..M1-04 complete; stopping before M2 for independent review) / commit pending
+Requirements and test IDs: P03, D05, D06, I01, S03–S05, O01; A05, T09, T13, T16, T21, PAT01–PAT05
+Files changed: specs/006-patients.md, backend/migrations/versions/0007_m1_patients.py, backend/app/modules/patients/{__init__.py,schemas.py,service.py,routes.py}, backend/app/main.py, contracts/openapi.json, frontend/lib/api/generated/types.ts, backend/tests/security/test_m1_04_patients.py, TASKS.md, IMPLEMENTATION.md, HANDOFF.md
+Checks run:
+  - alembic upgrade head -> downgrade -1 -> upgrade head (0007_m1_patients) -> exit 0.
+  - scripts/export_openapi.py -> regenerated OpenAPI & TS types (zero drift).
+  - ruff check app tests migrations scripts -> All checks passed.
+  - mypy app -> Success: no issues found in 35 source files.
+  - pytest --tb=short (live PostgreSQL 16.6-alpine) -> 25 passed, 1 warning in 11.16s.
+  - RLS & role audit -> 11/11 tenant-scoped tables have relrowsecurity=t, relforcerowsecurity=t; all 3 roles have rolsuper=f, rolbypassrls=f.
+  - frontend/: npm run lint, typecheck, test:scope (2/2 pass), and next build --webpack (Next.js 16.5.3) -> all exit 0.
+Checks skipped and reason: M2-01 and beyond intentionally not started per explicit instruction to stop after M1 for independent architectural and security review.
+Risks, rollback and open decisions: See final M1 report (no live Keycloak container re-test, no distributed Redis limiter S05 yet, no remote GitHub Actions execution, no patient cursor pagination yet). Rollback: git revert + alembic downgrade -1.
+Next eligible task: M2-01 (after independent M1 architectural and security review)
+```
