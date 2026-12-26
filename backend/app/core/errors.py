@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.request_context import get_request_id
 
@@ -45,6 +46,14 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def handle_app_error(_request: Request, exc: AppError) -> JSONResponse:
         return build_error_response(exc.code, exc.kind, exc.status_code)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def handle_http_error(_request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        if exc.status_code == 404:
+            return build_error_response("NOT_FOUND", "not_found", 404)
+        if exc.status_code == 405:
+            return build_error_response("METHOD_NOT_ALLOWED", "validation", 405)
+        return build_error_response("HTTP_ERROR", "error", exc.status_code)
 
     @app.exception_handler(RequestValidationError)
     async def handle_validation_error(

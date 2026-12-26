@@ -8,6 +8,8 @@ from app.core.errors import build_error_response, register_exception_handlers
 from app.core.request_context import generate_request_id, get_request_id, set_request_id
 from app.core.settings import get_settings
 from app.infrastructure.database import check_db_connection
+from app.modules.identity.routes import router as identity_router
+from app.modules.identity.security import MAX_JSON_PAYLOAD_BYTES
 
 
 class HealthResponse(BaseModel):
@@ -30,6 +32,7 @@ def create_app() -> FastAPI:
     )
 
     register_exception_handlers(app)
+    app.include_router(identity_router)
 
     @app.middleware("http")
     async def request_id_middleware(
@@ -38,6 +41,18 @@ def create_app() -> FastAPI:
     ) -> Response:
         req_id = request.headers.get("X-Request-Id") or generate_request_id()
         set_request_id(req_id)
+        if request.method in ("POST", "PUT", "PATCH"):
+            raw_len = request.headers.get("Content-Length")
+            if raw_len is not None:
+                try:
+                    if int(raw_len) > MAX_JSON_PAYLOAD_BYTES:
+                        resp = build_error_response("PAYLOAD_TOO_LARGE", "validation", 413)
+                        resp.headers["X-Request-Id"] = get_request_id()
+                        return resp
+                except ValueError:
+                    resp = build_error_response("VALIDATION_ERROR", "validation", 422)
+                    resp.headers["X-Request-Id"] = get_request_id()
+                    return resp
         response = await call_next(request)
         response.headers["X-Request-Id"] = get_request_id()
         return response

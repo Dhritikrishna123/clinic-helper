@@ -1,8 +1,8 @@
 # Resume here
 
-**Current state** · Git on `main`. [M0-01](TASKS.md)–[M0-05](TASKS.md) are **DONE**. Migration `0001_identity_and_tenancy` is applied and rollback-rehearsed on `clinic-postgres-test` with composite scoped FKs, `FORCE ROW LEVEL SECURITY` fail-closed policies, and least-privilege grants for `clinic_app`/`clinic_worker`. Baseline + `T10` RLS/pool-reuse tests pass (`6/6`). The 5 remaining M0-04 security tests (`A01`, `A02`, `T09`, `T11`, `T12`) await **M0-06**.
+**Current state** · Git on `main`. [M0-01](TASKS.md)–[M0-06](TASKS.md) are **DONE**. Migrations `0001_identity_and_tenancy` and `0002_auth_and_audit` are applied and rollback-rehearsed. `ruff`, `mypy --strict` (17 files), and all `14/14` backend tests pass (including `A01`, `A02`, `T09`–`T13`, `T21`).
 
-**Next task** · M0-06 in [TASKS](TASKS.md). Implement authenticated branch context, login/callback verification, revocation, and logout. Verify the remaining M0-04 tests (`A01`, `A02`, `T09`, `T11`, `T12`), `T13`, and safe audit `T21`.
+**Next task** · M0-07 in [TASKS](TASKS.md). Review OpenAPI snapshot (`contracts/openapi.json`) and generate typed TypeScript client. Test error contracts, role projections, and regeneration without drift.
 
 ## Start a session
 

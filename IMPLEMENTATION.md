@@ -113,3 +113,20 @@ Checks skipped and reason: Remaining 5 M0-04 security tests (A01, A02, T09, T11,
 Risks, rollback and open decisions: Downgrade drops all 7 identity/tenancy tables cleanly (no production data exists yet). Do not use DROP/downgrade once real data exists (I05).
 Next eligible task: M0-06
 ```
+
+### M0-06 · Authenticated branch context, OIDC verification, revocation, logout, and audit
+
+```text
+Task / status / revision: M0-06 / DONE / commit pending
+Requirements and test IDs: P01, P07, S01–S05, O01, D16–D19; A01, A02, T09–T13, T21
+Files changed: backend/pyproject.toml, backend/requirements.lock, backend/migrations/versions/0002_auth_and_audit.py, backend/app/core/errors.py, backend/app/infrastructure/oidc.py, backend/app/main.py, backend/app/modules/{__init__.py,operations/*,identity/*}, backend/tests/security/{test_identity_isolation_m0_04.py,test_auth_lifecycle_m0_06.py}, TASKS.md, IMPLEMENTATION.md, HANDOFF.md
+Checks run, working directory and observed results (C:\Code\clinic-management\backend):
+  - pip install -e ".[dev]" (added PyJWT[crypto] 2.15.1, cryptography 51.0.1) & updated requirements.lock -> exit 0.
+  - alembic upgrade head -> downgrade -1 -> upgrade head (0002_auth_and_audit) -> exit 0.
+  - .\.venv\Scripts\ruff.exe check app tests migrations -> exit 0, "All checks passed!".
+  - .\.venv\Scripts\mypy.exe app -> exit 0, "Success: no issues found in 17 source files".
+  - TEST_DATABASE_URL=... .\.venv\Scripts\pytest.exe -> exit 0, "14 passed, 1 warning in 5.44s" (all M0-04 tests now GREEN, plus T12 RS256, T13 CSRF/origin/64KiB/polling-idle, T11 logout revocation, T21 canary-free fail-closed audit).
+Checks skipped and reason: Live Keycloak container integration deferred to later milestone; deterministic local RS256 mock OIDC issuer used per D19.
+Risks, rollback and open decisions: Invitation token minting endpoint returns 501 after authorization checks (full issuance implemented in M1-01). Rollback: git revert + alembic downgrade -1.
+Next eligible task: M0-07
+```

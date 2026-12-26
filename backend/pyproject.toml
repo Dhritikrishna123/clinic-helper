@@ -11,6 +11,7 @@ dependencies = [
     "sqlalchemy>=2.0.36,<2.1",
     "alembic>=1.14.0,<1.15",
     "psycopg[binary]>=3.2.3,<3.3",
+    "PyJWT[crypto]>=2.10.0,<3.0",
 ]
 
 [project.optional-dependencies]
@@ -51,6 +52,7 @@ pythonpath = ["."]
 testpaths = ["tests"]
 addopts = "-v --strict-markers"
 markers = [
+    "unit: fast isolated unit tests requiring no database",
     "integration: requires a live disposable PostgreSQL database (TEST_DATABASE_URL)",
     "security: access isolation, auth, RLS, and session security cases (A01, A02, T09-T12)",
 ]

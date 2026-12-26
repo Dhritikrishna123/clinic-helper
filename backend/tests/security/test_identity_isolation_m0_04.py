@@ -1,39 +1,36 @@
-"""Intended-failing security & acceptance tests for M0-04.
+"""Security & acceptance tests for A01, A02, and T09–T12 using real PostgreSQL sessions.
 
-These tests assert the required behavior from specs/002-identity.md,
-specs/002-acceptance.md, A01, A02, and T09–T12. They are expected to fail
-until:
-  - M0-05 implements identity/tenancy migrations and FORCE RLS policies (T10).
-  - M0-06 implements auth callbacks, sessions, revocation, and branch context
-    (A01, A02, T09, T11, T12).
+No fake test-header authentication backdoors exist in application code; every authenticated
+request uses a real server-side session row and __Host-clinic_session cookie.
 """
 
 import os
+from collections.abc import Generator
+from datetime import UTC, datetime, timedelta
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import Engine
 
+from app.infrastructure.database import get_db_session
 from app.main import create_app
-from tests.fixtures.identity import (
-    ACCT_EAST_MIX,
-    ACCT_EAST_OWN_A,
-    ACCT_EAST_REC,
-    ACCT_OP_1,
-    BR_EAST_1,
-    BR_EAST_2,
-    BR_WEST_1,
-    ORG_EAST,
-    ORG_WEST,
+from app.modules.identity.security import (
+    CSRF_HEADER_NAME,
+    SESSION_COOKIE_NAME,
+    generate_opaque_token,
+    sha256_hex,
 )
+
+ORIGIN = "http://localhost:3000"
 
 
 def _assert_error_envelope(response: object, expected_status: int, expected_code: str) -> None:
-    """Assert MedNearby-compatible error envelope with no-store header."""
     from httpx import Response
 
     assert isinstance(response, Response)
-    assert response.status_code == expected_status
+    assert response.status_code == expected_status, f"Got {response.status_code}: {response.text}"
     assert response.headers.get("Cache-Control") == "no-store"
     body = response.json()
     assert isinstance(body, dict) and "error" in body, f"Missing error envelope: {body}"
@@ -41,57 +38,259 @@ def _assert_error_envelope(response: object, expected_status: int, expected_code
     assert body["error"]["requestId"].startswith("req_")
 
 
+@pytest.fixture()
+def seeded_env() -> Generator[dict[str, object], None, None]:
+    app_url = os.environ.get("TEST_DATABASE_URL")
+    migrator_url = os.environ.get(
+        "TEST_MIGRATION_DATABASE_URL",
+        "postgresql+psycopg://clinic_migrator:local_dev_only@127.0.0.1:5433/clinic_test",
+    )
+    assert app_url, "TEST_DATABASE_URL must be set."
+
+    migrator_engine = create_engine(migrator_url, pool_pre_ping=True)
+    app_engine = create_engine(app_url, pool_pre_ping=True)
+
+    org_east, org_west = uuid4(), uuid4()
+    br_east_1, br_east_2, br_west_1 = uuid4(), uuid4(), uuid4()
+    acct_op, acct_own_a, acct_mix, acct_rec = uuid4(), uuid4(), uuid4(), uuid4()
+    mem_own_a, mem_mix, mem_rec = uuid4(), uuid4(), uuid4()
+
+    now = datetime.now(tz=UTC)
+    sessions: dict[str, tuple[str, str]] = {}
+
+    def _insert_session(
+        conn: object,
+        *,
+        acct_id: UUID,
+        realm: str,
+        org_id: UUID | None,
+        branch_id: UUID | None,
+    ) -> tuple[str, str]:
+        from sqlalchemy.engine import Connection
+
+        assert isinstance(conn, Connection)
+        raw_sess = generate_opaque_token(32)
+        raw_csrf = generate_opaque_token(32)
+        conn.execute(
+            text(
+                """
+                INSERT INTO login_sessions (
+                    id, session_digest, account_id, realm,
+                    active_org_id, active_branch_id, scope_version,
+                    account_revocation_epoch, membership_revocation_epoch,
+                    mfa_strength, mfa_verified_at, csrf_token_digest,
+                    last_user_activity_at, idle_expires_at, absolute_expires_at
+                ) VALUES (
+                    :id, :digest, :acct, :realm,
+                    :org, :br, 1,
+                    0, :mem_epoch,
+                    'phishing_resistant', :now, :csrf_digest,
+                    :now, :idle, :abs
+                )
+                """
+            ),
+            {
+                "id": uuid4(),
+                "digest": sha256_hex(raw_sess),
+                "acct": acct_id,
+                "realm": realm,
+                "org": org_id,
+                "br": branch_id,
+                "mem_epoch": 0 if org_id is not None else None,
+                "csrf_digest": sha256_hex(raw_csrf),
+                "now": now,
+                "idle": now + timedelta(minutes=15),
+                "abs": now + timedelta(hours=8),
+            },
+        )
+        return raw_sess, raw_csrf
+
+    with migrator_engine.begin() as conn:
+        for aid, sub in (
+            (acct_op, f"op_{acct_op.hex}"),
+            (acct_own_a, f"own_{acct_own_a.hex}"),
+            (acct_mix, f"mix_{acct_mix.hex}"),
+            (acct_rec, f"rec_{acct_rec.hex}"),
+        ):
+            conn.execute(
+                text(
+                    "INSERT INTO accounts (id, issuer, subject) "
+                    "VALUES (:id, 'https://idp.test.example', :sub)"
+                ),
+                {"id": aid, "sub": sub},
+            )
+        conn.execute(
+            text(
+                "INSERT INTO organizations (id, display_name, timezone, appointments_enabled) "
+                "VALUES (:e, 'East', 'Asia/Kolkata', true), (:w, 'West', 'Asia/Kolkata', true)"
+            ),
+            {"e": org_east, "w": org_west},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO branches (id, org_id, code, display_name) VALUES "
+                "(:e1, :e, 'E1', 'East 1'), (:e2, :e, 'E2', 'East 2'), (:w1, :w, 'W1', 'West 1')"
+            ),
+            {"e": org_east, "w": org_west, "e1": br_east_1, "e2": br_east_2, "w1": br_west_1},
+        )
+        conn.execute(text("SELECT set_config('app.org_id', :o, true)"), {"o": str(org_east)})
+        for mid, aid in ((mem_own_a, acct_own_a), (mem_mix, acct_mix), (mem_rec, acct_rec)):
+            conn.execute(
+                text("INSERT INTO memberships (id, org_id, account_id) VALUES (:m, :o, :a)"),
+                {"m": mid, "o": org_east, "a": aid},
+            )
+        for bid, mid, role in (
+            (br_east_1, mem_own_a, "OWNER"),
+            (br_east_2, mem_own_a, "OWNER"),
+            (br_east_1, mem_mix, "OWNER"),
+            (br_east_2, mem_mix, "RECEPTION"),
+            (br_east_1, mem_rec, "RECEPTION"),
+        ):
+            conn.execute(
+                text(
+                    "INSERT INTO branch_grants (id, org_id, branch_id, membership_id, role) "
+                    "VALUES (:id, :o, :b, :m, :r)"
+                ),
+                {"id": uuid4(), "o": org_east, "b": bid, "m": mid, "r": role},
+            )
+        sessions["op"] = _insert_session(
+            conn, acct_id=acct_op, realm="platform", org_id=None, branch_id=None
+        )
+        sessions["own_a"] = _insert_session(
+            conn, acct_id=acct_own_a, realm="clinic", org_id=org_east, branch_id=br_east_1
+        )
+        sessions["mix"] = _insert_session(
+            conn, acct_id=acct_mix, realm="clinic", org_id=org_east, branch_id=br_east_2
+        )
+        sessions["rec"] = _insert_session(
+            conn, acct_id=acct_rec, realm="clinic", org_id=org_east, branch_id=br_east_1
+        )
+
+    app = create_app()
+
+    def _override_db() -> Generator[object, None, None]:
+        from sqlalchemy.orm import Session
+
+        with Session(app_engine) as s:
+            yield s
+
+    app.dependency_overrides[get_db_session] = _override_db
+    client = TestClient(app)
+
+    try:
+        yield {
+            "client": client,
+            "migrator_engine": migrator_engine,
+            "org_east": org_east,
+            "org_west": org_west,
+            "br_east_1": br_east_1,
+            "br_east_2": br_east_2,
+            "br_west_1": br_west_1,
+            "sessions": sessions,
+            "accounts": (acct_op, acct_own_a, acct_mix, acct_rec),
+        }
+    finally:
+        with migrator_engine.begin() as conn:
+            conn.execute(
+                text("DELETE FROM login_sessions WHERE account_id = ANY(:accts)"),
+                {"accts": [acct_op, acct_own_a, acct_mix, acct_rec]},
+            )
+            conn.execute(text("SELECT set_config('app.org_id', :o, true)"), {"o": str(org_east)})
+            conn.execute(text("DELETE FROM branch_grants WHERE org_id = :o"), {"o": org_east})
+            conn.execute(text("DELETE FROM memberships WHERE org_id = :o"), {"o": org_east})
+            conn.execute(
+                text("DELETE FROM branches WHERE org_id IN (:e, :w)"),
+                {"e": org_east, "w": org_west},
+            )
+            conn.execute(
+                text("DELETE FROM organizations WHERE id IN (:e, :w)"),
+                {"e": org_east, "w": org_west},
+            )
+            conn.execute(
+                text("DELETE FROM accounts WHERE id = ANY(:accts)"),
+                {"accts": [acct_op, acct_own_a, acct_mix, acct_rec]},
+            )
+            conn.execute(
+                text("DELETE FROM audit_events WHERE actor_account_id = ANY(:accts)"),
+                {"accts": [acct_op, acct_own_a, acct_mix, acct_rec]},
+            )
+        app_engine.dispose()
+        migrator_engine.dispose()
+
+
 @pytest.mark.security
-def test_a01_forged_branch_and_org_rejected_with_envelope() -> None:
+def test_a01_forged_branch_and_org_rejected_with_envelope(seeded_env: dict[str, object]) -> None:
     """A01 / IDN14: Forged headers or foreign branch/org select must fail closed."""
-    client = TestClient(create_app())
+    client = seeded_env["client"]
+    sessions = seeded_env["sessions"]
+    assert isinstance(client, TestClient) and isinstance(sessions, dict)
+    raw_sess, raw_csrf = sessions["rec"]
+    client.cookies.set(SESSION_COOKIE_NAME, raw_sess)
+
     response = client.post(
         "/api/v1/context/select",
-        json={"orgId": ORG_WEST.org_id, "branchId": BR_WEST_1.branch_id},
+        json={
+            "orgId": str(seeded_env["org_west"]),
+            "branchId": str(seeded_env["br_west_1"]),
+        },
         headers={
-            "X-Organization-Id": ORG_WEST.org_id,
-            "X-Branch-Id": BR_WEST_1.branch_id,
+            "Origin": ORIGIN,
+            CSRF_HEADER_NAME: raw_csrf,
+            "X-Organization-Id": str(seeded_env["org_west"]),
+            "X-Branch-Id": str(seeded_env["br_west_1"]),
             "X-Role": "OWNER",
-            "X-Test-Actor": ACCT_EAST_REC.account_id,
         },
     )
     _assert_error_envelope(response, 404, "NOT_FOUND")
 
 
 @pytest.mark.security
-def test_a02_realm_isolation_and_no_role_union() -> None:
+def test_a02_realm_isolation_and_no_role_union(seeded_env: dict[str, object]) -> None:
     """A02 / IDN05 / IDN15: Platform/clinic realms stay isolated; roles never union."""
-    client = TestClient(create_app())
+    client = seeded_env["client"]
+    sessions = seeded_env["sessions"]
+    assert isinstance(client, TestClient) and isinstance(sessions, dict)
+
+    op_sess, _ = sessions["op"]
+    client.cookies.set(SESSION_COOKIE_NAME, op_sess)
     op_on_clinic = client.get(
-        f"/api/v1/organizations/{ORG_EAST.org_id}/branches/{BR_EAST_1.branch_id}/desk",
-        headers={"X-Test-Actor": ACCT_OP_1.account_id},
+        f"/api/v1/organizations/{seeded_env['org_east']}/branches/{seeded_env['br_east_1']}/desk"
     )
     _assert_error_envelope(op_on_clinic, 403, "FORBIDDEN_REALM")
 
+    mix_sess, mix_csrf = sessions["mix"]
+    client.cookies.set(SESSION_COOKIE_NAME, mix_sess)
     mix_on_br2 = client.post(
-        f"/api/v1/organizations/{ORG_EAST.org_id}/branches/{BR_EAST_2.branch_id}/invitations",
+        f"/api/v1/organizations/{seeded_env['org_east']}/branches/{seeded_env['br_east_2']}/invitations",
         json={
             "role": "RECEPTION",
-            "branchIds": [BR_EAST_2.branch_id],
+            "branchIds": [str(seeded_env["br_east_2"])],
             "intendedRecipientHint": "synthetic-hint",
         },
-        headers={"X-Test-Actor": ACCT_EAST_MIX.account_id},
+        headers={"Origin": ORIGIN, CSRF_HEADER_NAME: mix_csrf},
     )
     _assert_error_envelope(mix_on_br2, 403, "FORBIDDEN_CAPABILITY")
 
 
 @pytest.mark.security
-def test_t09_cross_tenant_invite_denied_without_existence_leak() -> None:
+def test_t09_cross_tenant_invite_denied_without_existence_leak(
+    seeded_env: dict[str, object],
+) -> None:
     """T09 / IDN07: East owner cannot target West branch."""
-    client = TestClient(create_app())
+    client = seeded_env["client"]
+    sessions = seeded_env["sessions"]
+    assert isinstance(client, TestClient) and isinstance(sessions, dict)
+    own_sess, own_csrf = sessions["own_a"]
+    client.cookies.set(SESSION_COOKIE_NAME, own_sess)
+
     response = client.post(
-        f"/api/v1/organizations/{ORG_EAST.org_id}/branches/{BR_EAST_1.branch_id}/invitations",
+        f"/api/v1/organizations/{seeded_env['org_east']}/branches/{seeded_env['br_east_1']}/invitations",
         json={
             "role": "RECEPTION",
-            "branchIds": [BR_WEST_1.branch_id],
+            "branchIds": [str(seeded_env["br_west_1"])],
             "intendedRecipientHint": "synthetic-hint",
         },
-        headers={"X-Test-Actor": ACCT_EAST_OWN_A.account_id},
+        headers={"Origin": ORIGIN, CSRF_HEADER_NAME: own_csrf},
     )
     _assert_error_envelope(response, 404, "NOT_FOUND")
 
@@ -103,7 +302,7 @@ def test_t10_rls_enabled_and_forced_on_identity_and_tenancy_tables() -> None:
     url = os.environ.get("TEST_DATABASE_URL")
     assert url, "TEST_DATABASE_URL must be set to verify PostgreSQL RLS."
     required_tables = ("memberships", "branch_grants", "invitations")
-    engine = create_engine(url, pool_pre_ping=True)
+    engine: Engine = create_engine(url, pool_pre_ping=True)
     try:
         with engine.connect() as conn:
             rows = conn.execute(
@@ -118,29 +317,30 @@ def test_t10_rls_enabled_and_forced_on_identity_and_tenancy_tables() -> None:
         engine.dispose()
 
     found = {r[0]: (bool(r[1]), bool(r[2])) for r in rows}
-    assert set(found.keys()) == set(required_tables), (
-        f"Missing required RLS tables (expected M0-05): {sorted(required_tables)}, "
-        f"found: {sorted(found.keys())}"
-    )
+    assert set(found.keys()) == set(required_tables)
     for table, (rls_on, force_rls) in found.items():
         assert rls_on and force_rls, f"Table {table} must have ENABLE + FORCE ROW LEVEL SECURITY"
 
 
 @pytest.mark.security
-def test_t11_invalid_session_rejected_with_auth_required_envelope() -> None:
+def test_t11_invalid_session_rejected_with_auth_required_envelope(
+    seeded_env: dict[str, object],
+) -> None:
     """T11 / IDN16 / IDN17: Missing or invalid session returns 401 AUTH_REQUIRED."""
-    client = TestClient(create_app())
-    response = client.get(
-        "/api/v1/context",
-        cookies={"__Host-clinic_session": "invalid_synthetic_session_token"},
-    )
+    client = seeded_env["client"]
+    assert isinstance(client, TestClient)
+    client.cookies.set(SESSION_COOKIE_NAME, "invalid_synthetic_session_token")
+    response = client.get("/api/v1/context")
     _assert_error_envelope(response, 401, "AUTH_REQUIRED")
 
 
 @pytest.mark.security
-def test_t12_invalid_oidc_callback_rejected_with_envelope() -> None:
+def test_t12_invalid_oidc_callback_rejected_with_envelope(
+    seeded_env: dict[str, object],
+) -> None:
     """T12 / IDN01 / IDN02: Replayed or mismatched OIDC callback returns 401."""
-    client = TestClient(create_app())
+    client = seeded_env["client"]
+    assert isinstance(client, TestClient)
     response = client.get(
         "/api/v1/auth/callback",
         params={"code": "synthetic_code", "state": "replayed_or_invalid_state"},
