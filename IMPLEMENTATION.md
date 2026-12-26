@@ -161,3 +161,21 @@ Checks skipped and reason:
 Risks, rollback and open decisions: Full Next.js + Tailwind + Playwright visual parity check must run before M3-03/pilot UI sign-off. Rollback: git revert.
 Next eligible task: M0-09
 ```
+
+### M0-09 · Clean-install CI and M0 gate review
+
+```text
+Task / status / revision: M0-09 / DONE (M0 complete; development baseline only) / commit pending
+Requirements and test IDs: S01–S06, I01, O01, M0 test gate; A01, A02, T09–T13, T21
+Files changed: .github/workflows/ci.yml, docs/M0_REVIEW.md, TASKS.md, IMPLEMENTATION.md, HANDOFF.md
+Checks run, working directory and observed results:
+  - alembic downgrade base -> upgrade head (0001 + 0002) as clinic_migrator -> exit 0.
+  - ruff check app tests migrations scripts -> exit 0, "All checks passed!".
+  - mypy app -> exit 0, "Success: no issues found in 17 source files".
+  - TEST_DATABASE_URL=... pytest --tb=short -> exit 0, "16 passed, 1 warning in 5.50s".
+  - npm run test:scope (frontend/) -> exit 0, "tests 2, pass 2, fail 0".
+  - PowerShell static link check (6 docs) -> 52 checked, 0 broken.
+Checks skipped and reason: Next.js build / Playwright screenshot QA at 390/768/1440px deferred until Next.js + Playwright are installed; live Keycloak container integration deferred to later milestone. GitHub Actions YAML cannot execute remotely until a remote origin is configured.
+Risks, rollback and open decisions: M0 passing does not authorize production rollout. Full invitation/provisioning writes belong to M1-01. Rollback: git revert.
+Next eligible task: M1-01
+```

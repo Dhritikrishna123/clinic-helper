@@ -1,8 +1,8 @@
 # Resume here
 
-**Current state** · Git on `main`. [M0-01](TASKS.md)–[M0-08](TASKS.md) are **DONE**. MedNearby parity inventory (`design/PARITY_INVENTORY.md` from `Nearby@df86a05`), minimal standalone localized shell (`frontend/`), and scope-clearing unit tests (`npm run test:scope`, 2/2 pass) are committed. Visual screenshot QA at 390/768/1440px is deferred until Next.js + Playwright are installed.
+**Current state** · Git on `main`. **Milestone M0 (`M0-01`–`M0-09`) is DONE.** Backend scaffold, PostgreSQL 16 test DB with restricted roles, migrations `0001`+`0002` (with `FORCE ROW LEVEL SECURITY` and append-only `audit_events`), PyJWT RS256 OIDC verification, opaque `__Host-` sessions, branch context, CSRF/origin/64KiB guards, drift-free OpenAPI + TS types, MedNearby parity inventory (`Nearby@df86a05`), minimal localized shell + `ScopeController`, CI workflow (`.github/workflows/ci.yml`), and [docs/M0_REVIEW.md](docs/M0_REVIEW.md) are all committed and verified (`16/16` backend tests, `2/2` frontend scope tests, `ruff`, `mypy --strict`, `52/52` doc links). Visual screenshot QA (390/768/1440px) and live Keycloak container wiring remain deferred.
 
-**Next task** · M0-09 in [TASKS](TASKS.md). Wire clean-install CI workflow (`.github/workflows/ci.yml`), document actual commands, and complete M0 threat, migration, contract, and access review.
+**Next task** · M1-01 in [TASKS](TASKS.md). `P01`. Implement operator provisioning, owner invitations, acceptance, and revocation. Prove `A01`–`A02`, last-owner safety, and invitation races against PostgreSQL.
 
 ## Start a session
 
