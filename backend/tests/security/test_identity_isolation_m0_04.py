@@ -269,7 +269,11 @@ def test_a02_realm_isolation_and_no_role_union(seeded_env: dict[str, object]) ->
             "branchIds": [str(seeded_env["br_east_2"])],
             "intendedRecipientHint": "synthetic-hint",
         },
-        headers={"Origin": ORIGIN, CSRF_HEADER_NAME: mix_csrf},
+        headers={
+            "Origin": ORIGIN,
+            CSRF_HEADER_NAME: mix_csrf,
+            "Idempotency-Key": generate_opaque_token(16),
+        },
     )
     _assert_error_envelope(mix_on_br2, 403, "FORBIDDEN_CAPABILITY")
 
@@ -292,7 +296,11 @@ def test_t09_cross_tenant_invite_denied_without_existence_leak(
             "branchIds": [str(seeded_env["br_west_1"])],
             "intendedRecipientHint": "synthetic-hint",
         },
-        headers={"Origin": ORIGIN, CSRF_HEADER_NAME: own_csrf},
+        headers={
+            "Origin": ORIGIN,
+            CSRF_HEADER_NAME: own_csrf,
+            "Idempotency-Key": generate_opaque_token(16),
+        },
     )
     _assert_error_envelope(response, 404, "NOT_FOUND")
 

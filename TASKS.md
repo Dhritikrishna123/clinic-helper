@@ -15,7 +15,7 @@ References use [product IDs](PRD.md), [A cases](specs/001-acceptance.md) and [T 
 | M0-07 | DONE | M0-06 | Regenerated OpenAPI and verified TypeScript types. See [M0-R](docs/M0_REMEDIATION.md). |
 | M0-08 | DONE | M0-07 | Runnable Next.js shell with browser verification. See [M0-R](docs/M0_REMEDIATION.md). |
 | M0-09 | DONE | M0-08 | CI definitions and local review. Remote Actions not run. See [M0-R](docs/M0_REMEDIATION.md). |
-| M1-01 | TODO | M0-09 | P01. Implement operator provisioning, owner invitations and revocation. Prove A01–A02, last-owner safety and invitation races. |
+| M1-01 | DONE | M0-09 | P01. Implemented `0004_m1_provisioning`, `db_guards` (C02/C06), `idempotency` (F01), operator provisioning, owner invites/resend/accept/revoke, and member revocation with exclusive org last-owner guard. Verified upgrade/downgrade/upgrade, `ruff`, `mypy`, and real PostgreSQL races (`IDN10` & `IDN12`). |
 | M1-02 | TODO | M1-01 | P02. Specify then implement practitioner verification and branch engagement. Test rejected links and restricted views. |
 | M1-03 | TODO | M1-02 | P02. Specify templates and leave, then implement scheduling guards and generated places. Verify A03–A04 and T14. |
 | M1-04 | TODO | M1-01 | P03. Patient creation, lookup and disambiguation. Verify A05, T09, T13, T16 and T21. |

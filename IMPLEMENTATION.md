@@ -186,3 +186,20 @@ R01–R08, P01 and P07. See [setup, operational limits and rollback](docs/M0_REM
 - Backend Python 3.12 against disposable PostgreSQL. Alembic upgrade head, downgrade to 0002_auth_and_audit and re-upgrade to 0003 passed. Ruff check app tests migrations scripts and mypy app passed. python -m pytest -q --tb=short passed 20 tests including OpenAPI drift. Starlette test client reported an AnyIO deprecation.
 - Frontend Node 26.15.1. npm ci --prefer-offline --no-audit --no-fund, npm run lint, typecheck, test:scope (2 passed), build and test:e2e with LOCAL_CHROME=1 (4 passed). npm audit --omit=dev found zero advisories. ESLint 9 printed a support warning. CI targets Node 22.
 - Live browser check with isolated local Keycloak passed before the final change from JS navigation to native sign-in form and inactive-branch validation. Final clean-build browser tests used routed responses. Repeat full provider smoke on target infrastructure. Remote CI and deployment checks pending. Next planned slice M1-01.
+
+### M1-01 · Operator provisioning, owner invitations, acceptance, and revocation
+
+```text
+Task / status / revision: M1-01 / DONE / commit pending
+Requirements and test IDs: P01, S01–S04, C02, C06, F01, D18; A01–A02, IDN05–IDN06, IDN08–IDN13, IDN16
+Files changed: backend/app/infrastructure/db_guards.py, backend/app/modules/operations/idempotency.py, backend/migrations/versions/0004_m1_provisioning.py, backend/app/modules/identity/{provisioning_schemas.py,provisioning_service.py,provisioning_routes.py,routes.py}, backend/app/main.py, contracts/openapi.json, frontend/lib/api/generated/types.ts, backend/tests/security/{test_m1_01_provisioning.py,test_identity_isolation_m0_04.py}, TASKS.md, IMPLEMENTATION.md
+Checks run (C:\Code\clinic-management\backend):
+  - alembic upgrade head -> downgrade -1 -> upgrade head (0004_m1_provisioning) -> exit 0.
+  - scripts/export_openapi.py -> regenerated OpenAPI & TS types.
+  - ruff check app tests migrations scripts -> All checks passed.
+  - mypy app -> Success: no issues found in 23 source files.
+  - pytest (full suite + live Postgres 16): 21 passed prior to CookieConflict/rotated-session test fix, then test_m1_01_provisioning.py 2 passed in 4.62s (including concurrent IDN10 invite accept & IDN12 mutual last-owner revoke races).
+Checks skipped and reason: None for M1-01 backend.
+Risks, rollback and open decisions: Never replay raw invite tokens on idempotency replay. Discover invite via digest policy without locking before Rank 1 org lock + Rank 6 FOR UPDATE. Rollback: git revert + alembic downgrade -1.
+Next eligible task: M1-02
+```

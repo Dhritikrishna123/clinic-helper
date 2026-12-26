@@ -1,6 +1,18 @@
 // GENERATED FILE — DO NOT EDIT MANUALLY.
 // Regenerate via: backend/.venv/Scripts/python backend/scripts/export_openapi.py
 
+export interface AcceptInvitationRequest {
+  token: string;
+}
+
+export interface AcceptInvitationResponse {
+  branchIds: Array<string>;
+  membershipId: string;
+  organizationId: string;
+  role: "OWNER" | "RECEPTION" | "DOCTOR";
+  scopeVersion: number;
+}
+
 export interface BranchProjection {
   branchId: string;
   displayName: string;
@@ -34,12 +46,26 @@ export interface DeskShellResponse {
   sessions: Array<Record<string, unknown>>;
 }
 
+export interface EntitlementsInput {
+  appointmentsEnabled?: boolean;
+}
+
 export interface HTTPValidationError {
   detail?: Array<ValidationError>;
 }
 
 export interface HealthResponse {
   status: string;
+}
+
+export interface InitialBranchInput {
+  code: string;
+  displayName: string;
+}
+
+export interface InitialOwnerInput {
+  displayName: string;
+  intendedRecipientHint: string;
 }
 
 export interface InvitationIssueRequest {
@@ -49,8 +75,55 @@ export interface InvitationIssueRequest {
   role: "OWNER" | "RECEPTION" | "DOCTOR";
 }
 
+export interface InvitationIssuedResponse {
+  expiresAt: string;
+  invitationId: string;
+  replayed?: boolean;
+  status?: string;
+  token?: string | null;
+}
+
 export interface LogoutResponse {
   loggedOut: boolean;
+}
+
+export interface ProvisionOrganizationRequest {
+  displayName: string;
+  entitlements: EntitlementsInput;
+  initialBranch: InitialBranchInput;
+  initialOwner: InitialOwnerInput;
+  timezone?: string;
+}
+
+export interface ProvisionOrganizationResponse {
+  branchId: string;
+  invitationExpiresAt: string;
+  invitationId: string;
+  organizationId: string;
+  redeemUrl?: string | null;
+  replayed?: boolean;
+}
+
+export interface RevokeInvitationRequest {
+  reason: string;
+}
+
+export interface RevokeInvitationResponse {
+  invitationId: string;
+  status?: string;
+}
+
+export interface RevokeMemberRequest {
+  expectedVersion: number;
+  reason: string;
+  scope: "BRANCH" | "ORGANIZATION";
+}
+
+export interface RevokeMemberResponse {
+  membershipId: string;
+  revokedBranchIds: Array<string>;
+  status: "ACTIVE" | "REVOKED";
+  version: number;
 }
 
 export interface ValidationError {

@@ -8,6 +8,7 @@ from app.core.errors import build_error_response, register_exception_handlers
 from app.core.request_context import generate_request_id, get_request_id, set_request_id
 from app.core.settings import get_settings
 from app.infrastructure.database import check_db_connection
+from app.modules.identity.provisioning_routes import router as provisioning_router
 from app.modules.identity.routes import router as identity_router
 from app.modules.identity.security import MAX_JSON_PAYLOAD_BYTES
 
@@ -33,6 +34,7 @@ def create_app() -> FastAPI:
 
     register_exception_handlers(app)
     app.include_router(identity_router)
+    app.include_router(provisioning_router)
 
     @app.middleware("http")
     async def request_id_middleware(

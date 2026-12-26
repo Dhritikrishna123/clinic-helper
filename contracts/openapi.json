@@ -1,6 +1,64 @@
 {
   "components": {
     "schemas": {
+      "AcceptInvitationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "maxLength": 256,
+            "minLength": 16,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "AcceptInvitationRequest",
+        "type": "object"
+      },
+      "AcceptInvitationResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "branchIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Branchids",
+            "type": "array"
+          },
+          "membershipId": {
+            "title": "Membershipid",
+            "type": "string"
+          },
+          "organizationId": {
+            "title": "Organizationid",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "OWNER",
+              "RECEPTION",
+              "DOCTOR"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "scopeVersion": {
+            "title": "Scopeversion",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "organizationId",
+          "branchIds",
+          "membershipId",
+          "role",
+          "scopeVersion"
+        ],
+        "title": "AcceptInvitationResponse",
+        "type": "object"
+      },
       "BranchProjection": {
         "additionalProperties": false,
         "properties": {
@@ -188,6 +246,18 @@
         "title": "DeskShellResponse",
         "type": "object"
       },
+      "EntitlementsInput": {
+        "additionalProperties": false,
+        "properties": {
+          "appointmentsEnabled": {
+            "default": true,
+            "title": "Appointmentsenabled",
+            "type": "boolean"
+          }
+        },
+        "title": "EntitlementsInput",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -212,6 +282,52 @@
           "status"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "InitialBranchInput": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "maxLength": 24,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "displayName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Displayname",
+            "type": "string"
+          }
+        },
+        "required": [
+          "displayName",
+          "code"
+        ],
+        "title": "InitialBranchInput",
+        "type": "object"
+      },
+      "InitialOwnerInput": {
+        "additionalProperties": false,
+        "properties": {
+          "displayName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Displayname",
+            "type": "string"
+          },
+          "intendedRecipientHint": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Intendedrecipienthint",
+            "type": "string"
+          }
+        },
+        "required": [
+          "intendedRecipientHint",
+          "displayName"
+        ],
+        "title": "InitialOwnerInput",
         "type": "object"
       },
       "InvitationIssueRequest": {
@@ -261,6 +377,48 @@
         "title": "InvitationIssueRequest",
         "type": "object"
       },
+      "InvitationIssuedResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "title": "Expiresat",
+            "type": "string"
+          },
+          "invitationId": {
+            "title": "Invitationid",
+            "type": "string"
+          },
+          "replayed": {
+            "default": false,
+            "title": "Replayed",
+            "type": "boolean"
+          },
+          "status": {
+            "const": "PENDING",
+            "default": "PENDING",
+            "title": "Status",
+            "type": "string"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token"
+          }
+        },
+        "required": [
+          "invitationId",
+          "expiresAt"
+        ],
+        "title": "InvitationIssuedResponse",
+        "type": "object"
+      },
       "LogoutResponse": {
         "additionalProperties": false,
         "properties": {
@@ -273,6 +431,190 @@
           "loggedOut"
         ],
         "title": "LogoutResponse",
+        "type": "object"
+      },
+      "ProvisionOrganizationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "displayName": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Displayname",
+            "type": "string"
+          },
+          "entitlements": {
+            "$ref": "#/components/schemas/EntitlementsInput"
+          },
+          "initialBranch": {
+            "$ref": "#/components/schemas/InitialBranchInput"
+          },
+          "initialOwner": {
+            "$ref": "#/components/schemas/InitialOwnerInput"
+          },
+          "timezone": {
+            "default": "Asia/Kolkata",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "displayName",
+          "initialBranch",
+          "entitlements",
+          "initialOwner"
+        ],
+        "title": "ProvisionOrganizationRequest",
+        "type": "object"
+      },
+      "ProvisionOrganizationResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "branchId": {
+            "title": "Branchid",
+            "type": "string"
+          },
+          "invitationExpiresAt": {
+            "format": "date-time",
+            "title": "Invitationexpiresat",
+            "type": "string"
+          },
+          "invitationId": {
+            "title": "Invitationid",
+            "type": "string"
+          },
+          "organizationId": {
+            "title": "Organizationid",
+            "type": "string"
+          },
+          "redeemUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redeemurl"
+          },
+          "replayed": {
+            "default": false,
+            "title": "Replayed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "organizationId",
+          "branchId",
+          "invitationId",
+          "invitationExpiresAt"
+        ],
+        "title": "ProvisionOrganizationResponse",
+        "type": "object"
+      },
+      "RevokeInvitationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "RevokeInvitationRequest",
+        "type": "object"
+      },
+      "RevokeInvitationResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "invitationId": {
+            "title": "Invitationid",
+            "type": "string"
+          },
+          "status": {
+            "const": "REVOKED",
+            "default": "REVOKED",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "invitationId"
+        ],
+        "title": "RevokeInvitationResponse",
+        "type": "object"
+      },
+      "RevokeMemberRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "minimum": 1.0,
+            "title": "Expectedversion",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "BRANCH",
+              "ORGANIZATION"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "scope",
+          "reason"
+        ],
+        "title": "RevokeMemberRequest",
+        "type": "object"
+      },
+      "RevokeMemberResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "membershipId": {
+            "title": "Membershipid",
+            "type": "string"
+          },
+          "revokedBranchIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Revokedbranchids",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "ACTIVE",
+              "REVOKED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "membershipId",
+          "version",
+          "status",
+          "revokedBranchIds"
+        ],
+        "title": "RevokeMemberResponse",
         "type": "object"
       },
       "ValidationError": {
@@ -492,6 +834,47 @@
         ]
       }
     },
+    "/api/v1/invitations/accept": {
+      "post": {
+        "operationId": "post_accept_invitation_api_v1_invitations_accept_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptInvitationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Accept Invitation",
+        "tags": [
+          "provisioning"
+        ]
+      }
+    },
     "/api/v1/organizations/{org_id}/branches/{branch_id}/desk": {
       "get": {
         "operationId": "get_desk_shell_api_v1_organizations__org_id__branches__branch_id__desk_get",
@@ -545,8 +928,7 @@
     },
     "/api/v1/organizations/{org_id}/branches/{branch_id}/invitations": {
       "post": {
-        "description": "Guarded owner boundary for invitations (full issuance implemented in M1-01).",
-        "operationId": "issue_invitation_boundary_api_v1_organizations__org_id__branches__branch_id__invitations_post",
+        "operationId": "post_issue_invitation_api_v1_organizations__org_id__branches__branch_id__invitations_post",
         "parameters": [
           {
             "in": "path",
@@ -578,10 +960,12 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationIssuedResponse"
+                }
               }
             },
             "description": "Successful Response"
@@ -597,9 +981,190 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Issue Invitation Boundary",
+        "summary": "Post Issue Invitation",
         "tags": [
-          "identity"
+          "provisioning"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/invitations/{invitation_id}/revoke": {
+      "post": {
+        "operationId": "post_revoke_invitation_api_v1_organizations__org_id__branches__branch_id__invitations__invitation_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "title": "Branch Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invitation_id",
+            "required": true,
+            "schema": {
+              "title": "Invitation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeInvitationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeInvitationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Revoke Invitation",
+        "tags": [
+          "provisioning"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/members/{membership_id}/revoke": {
+      "post": {
+        "operationId": "post_revoke_member_api_v1_organizations__org_id__branches__branch_id__members__membership_id__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "title": "Branch Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "membership_id",
+            "required": true,
+            "schema": {
+              "title": "Membership Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeMemberRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeMemberResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Revoke Member",
+        "tags": [
+          "provisioning"
+        ]
+      }
+    },
+    "/api/v1/platform/organizations": {
+      "post": {
+        "operationId": "post_provision_organization_api_v1_platform_organizations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvisionOrganizationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvisionOrganizationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Provision Organization",
+        "tags": [
+          "provisioning"
         ]
       }
     },

@@ -2,7 +2,6 @@
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse, RedirectResponse
-from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
@@ -14,7 +13,6 @@ from app.modules.identity.schemas import (
     ContextResponse,
     ContextSelectRequest,
     DeskShellResponse,
-    InvitationIssueRequest,
     LogoutResponse,
     Realm,
 )
@@ -36,7 +34,6 @@ from app.modules.identity.service import (
     select_context,
     verify_csrf,
 )
-from app.modules.operations.audit import record_audit_event
 
 router = APIRouter(prefix="/api/v1", tags=["identity"])
 
@@ -243,65 +240,5 @@ def get_desk_shell(
     return JSONResponse(
         status_code=200,
         content=payload.model_dump(mode="json"),
-        headers={"Cache-Control": "no-store"},
-    )
-
-
-@router.post("/organizations/{org_id}/branches/{branch_id}/invitations")
-def issue_invitation_boundary(
-    org_id: str,
-    branch_id: str,
-    request: Request,
-    body: InvitationIssueRequest,
-    db: Session = Depends(get_db_session),  # noqa: B008
-) -> Response:
-    """Guarded owner boundary for invitations (full issuance implemented in M1-01)."""
-    _enforce_payload_limit(request)
-    _enforce_origin(request)
-    ctx = resolve_authenticated_session(
-        db,
-        raw_session_token=request.cookies.get(SESSION_COOKIE_NAME),
-        touch_activity=False,
-    )
-    verify_csrf(ctx, request.headers.get(CSRF_HEADER_NAME))
-    resolved_org, resolved_branch, _role = require_branch_role(
-        db,
-        ctx,
-        org_id_raw=org_id,
-        branch_id_raw=branch_id,
-        allowed_roles=("OWNER",),
-        action="invitation.issue",
-    )
-    # Ensure every target branchId exists within resolved_org and is owned by actor (T09).
-    for target_branch_raw in body.branchIds:
-        require_branch_role(
-            db,
-            ctx,
-            org_id_raw=str(resolved_org),
-            branch_id_raw=target_branch_raw,
-            allowed_roles=("OWNER",),
-            action="invitation.issue",
-        )
-    # Keep full token minting for M1-01; record authorized check only.
-    _ = db.execute(text("SELECT 1")).scalar_one()
-    record_audit_event(
-        db,
-        action="invitation.boundary_checked",
-        outcome="ALLOWED",
-        actor_account_id=ctx.account_id,
-        realm=ctx.realm,
-        org_id=resolved_org,
-        branch_id=resolved_branch,
-    )
-    db.commit()
-    return JSONResponse(
-        status_code=501,
-        content={
-            "error": {
-                "code": "NOT_IMPLEMENTED",
-                "kind": "server",
-                "requestId": request.headers.get("X-Request-Id", "req_pending"),
-            }
-        },
         headers={"Cache-Control": "no-store"},
     )
