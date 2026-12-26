@@ -34,8 +34,8 @@ All actors use individual accounts authenticated through the configured OIDC pro
 | `accountId` | Internal UUIDv7 | Generated at account creation. Primary internal principal identifier. |
 | `issuer` (`iss`) | OIDC ID token | Must exactly match the configured trusted issuer string. Case-sensitive. |
 | `subject` (`sub`) | OIDC ID token | Opaque string. Unique constraint `(issuer, subject)` (I01). Only trusted key for linking external logins to an internal `accountId`. |
-| `mfaVerifiedAt` | OIDC ID token (`amr`/`acr` — exact claim mapping deferred to M0-02) | UTC timestamptz recorded by backend on callback or step-up. Never trusted from client headers or cookies. |
-| `mfaStrength` | Mapped from OIDC `amr`/`acr` (M0-02) | `phishing_resistant` or `standard`. Owners and operators require `phishing_resistant` (S01). |
+| `mfaVerifiedAt` | OIDC ID token (`auth_time` per D17) | UTC timestamptz recorded by backend on callback or step-up. Never trusted from client headers or cookies. |
+| `mfaStrength` | Mapped from OIDC `acr` (`urn:clinic:loa:phishing_resistant` vs `urn:clinic:loa:mfa`) per D17 | `phishing_resistant` or `standard`. Owners and operators require `phishing_resistant` (S01). |
 | `revocationEpoch` | Internal integer on `account` and `membership` | Monotonically incremented on recovery, credential reset, role reduction, membership revocation, or forced logout. |
 | `orgId`, `branchId`, `role` | Internal DB (`membership`, `branch_grant`) | Always derived server-side from validated membership. Never trusted from client headers, request body, query params, or JWT custom claims. |
 
@@ -88,7 +88,7 @@ On every request, the backend validates: session digest exists, `revokedAt IS NU
 
 - A session holds **one** active `(orgId, branchId)` scope (or `null` before selection).
 - Switching organizations **rotates** the server session ID (S02), resets CSRF token, rechecks active membership and branch grant, and records an audit event.
-- Switching branches within the same organization validates the target branch grant atomically and updates the active branch scope on the session (rotation policy for same-org branch switch is listed in M0-02 open questions).
+- Switching branches within the same organization validates the target branch grant atomically, updates the active branch scope on the session, increments `scopeVersion`, and rotates the CSRF token (without mandatory session-ID rotation, per D18). Organization switching always rotates the server session ID (S02).
 - Every scoped API response includes `Cache-Control: no-store` and returns the active `scopeVersion` (monotonic integer incremented on scope change/switch).
 - **Stale tabs (S02 / T11):** When a tab receives a scope-change or logout broadcast, or observes a `scopeVersion` mismatch / `401` / `403` / inaccessible `404`, it immediately aborts in-flight requests, discards responses carrying an older `scopeVersion`, clears all in-memory query/form caches, and redirects to login or re-selection without rendering stale branch data.
 
@@ -136,7 +136,7 @@ Prefix conventions:
 - **Actor:** Authenticated user (`clinic` realm) who has completed OIDC login with MFA (and `phishing_resistant` MFA if invited role is `OWNER`). No prior clinic membership required.
 - **Input:** `{ "token": string }`. Rejects token in URL query string (S01).
 - **Response (`200`):** `{ "organizationId": string, "branchIds": [string], "membershipId": string, "role": string, "scopeVersion": number }`. Rotates session ID and binds CSRF token.
-- **Errors:** `401 AUTH_REQUIRED`, `403 MFA_STRENGTH_INSUFFICIENT` / `403 INVITATION_RECIPIENT_MISMATCH`, `404 INVITATION_INVALID` (uniform error for unknown/wrong-digest/already-used/superseded/expired tokens where disclosure could probe existence), `409 INVITATION_EXPIRED` / `409 INVITATION_ALREADY_REDEEMED` (only if caller matches redeemed membership or post-validation policy permits; confirm exact uniformity in M0-02), `422 VALIDATION_ERROR` / `422 KEY_REUSED`, `429 RATE_LIMITED`, `503 RESOURCE_BUSY`.
+- **Errors:** `401 AUTH_REQUIRED`, `403 MFA_STRENGTH_INSUFFICIENT` / `403 INVITATION_RECIPIENT_MISMATCH`, `404 INVITATION_INVALID` (uniform error for unknown, wrong-digest, already-used, superseded, and expired tokens per D18 to prevent probing; internal reason codes are audited separately), `422 VALIDATION_ERROR` / `422 KEY_REUSED`, `429 RATE_LIMITED`, `503 RESOURCE_BUSY`.
 - **Server checks under locks (C02 Rank 1):** Look up by token digest. Lock org entitlement, invitation row, inviter membership, and target account/membership in sorted order. Recheck: `status = 'PENDING'`, `expiresAt > clock_timestamp()`, inviter still holds active `OWNER` authority covering all granted branches, target identity meets MFA policy and recipient check (no email/phone auto-link), grant ceiling intact. Atomically transition invitation to `ACCEPTED`, create/update membership & branch grants, increment `scopeVersion`, insert audit event.
 - **Audit:** Action `invitation.accepted` (or `invitation.rejected` with generic reason code), actor, `orgId`, `invitationId`, outcome, request ID. Never logs token.
 - **Replay:** Keyed write (F01) scoped to `(actorAccountId, invitation.accept, key)`. Duplicate redemption with a **different** key fails because status is no longer `PENDING`.
@@ -198,15 +198,17 @@ All identity/provisioning mutations follow C02 Rank 1 & Rank 2:
 3. No session-scoped advisory locks. No database lock held across OIDC HTTP calls.
 4. Revocation waits for already-authorized writes holding shared guards. Any request arriving after revocation commits fails authorization, including replay.
 
-## 7. Provider-dependent open questions for M0-02
+## 7. Provider-dependent decisions (resolved in M0-02 as Working defaults)
 
-The following questions must be resolved in `docs/DECISIONS.md` during **M0-02** before writing authentication code or migrations:
+All eight questions below are recorded as **Working** decisions in [docs/DECISIONS.md](../docs/DECISIONS.md) (D16–D19). They remain provisional until confirmed before pilot rollout, and no external provider account has been registered.
 
-1. **OIDC provider selection:** Which maintained provider (e.g., Auth0, Clerk, Keycloak self-hosted, Ory, AWS Cognito, Entra ID, Google Workspace/Identity) will be used for pilot and local testing?
-2. **MFA claim mapping:** Exact `acr` / `amr` / provider-specific claim values proving (a) MFA satisfied and (b) phishing-resistant MFA (WebAuthn/passkey/hardware key) for owners and operators.
-3. **Revocation feed & freshness:** Does the provider offer back-channel logout (OIDC Back-Channel Logout 1.0), webhooks, or introspection API to meet the 5-minute propagation bound (S02)? What is the fail-closed behavior if that feed stalls?
-4. **Recipient binding on invitation redemption:** Should `intendedRecipientHint` be checked against an authoritative verified provider claim (without auto-linking by email/phone), or verified out-of-band by operator/owner before redemption? Also confirm whether expired/redeemed invitations should return uniform `404 INVITATION_INVALID` vs `409`.
-5. **Same-org branch switch session rotation:** Must switching branches within the **same** organization rotate the session ID (as org switching does), or is updating the active branch + `scopeVersion` + CSRF token sufficient?
-6. **Provider outage & recovery:** Exact UX and two-person review procedure for failed MFA recovery proof when the provider is unavailable or cannot verify a phishing-resistant factor.
-7. **Local development & CI testing:** How will the disposable test harness mock the OIDC issuer, JWKS, and authorization-code exchange deterministically without external network access?
-8. **Cookie & domain topology:** Exact domain/subdomain layout for Next.js frontend and FastAPI API to support `__Host-` prefixed cookies, strict `SameSite=Lax`, and exact `Origin` allowlists without wildcard CORS.
+| # | Question | Working decision | Ref |
+|---|---|---|---|
+| 1 | OIDC provider selection | Self-hosted Keycloak (standard OIDC + PKCE `S256`, no vendor SDK lock-in). Alternatives documented (Auth0, Clerk, Cognito, Ory). | D16 |
+| 2 | MFA claim mapping | `acr`: `urn:clinic:loa:phishing_resistant` (WebAuthn/passkey) for owners & operators; `urn:clinic:loa:mfa` for standard staff. `auth_time` within 5 min for step-up. | D17 |
+| 3 | Revocation feed & freshness | OIDC Back-Channel Logout 1.0 (`POST /api/v1/auth/backchannel-logout`) + ≤5 min revocation-watermark check; fail closed for privileged mutations when stale. | D17 |
+| 4 | Recipient binding & invite error uniformity | Out-of-band/policy check without email/phone auto-linking; uniform `404 INVITATION_INVALID` for unknown/wrong/superseded/expired/redeemed tokens. | D18 |
+| 5 | Same-org branch switch rotation | Update `activeBranchId`, increment `scopeVersion`, rotate CSRF token; org switch rotates the server session ID. | D18 |
+| 6 | Provider outage & recovery | Outage blocks new login/step-up; failed MFA recovery routes to two-person operator/owner verification (no phone-only reset or local password fallback). | D19 |
+| 7 | Local dev & CI testing | Deterministic RS256 mock OIDC issuer in test harness (no external network access). | D19 |
+| 8 | Cookie & domain topology | Single same-site origin proxy (`/api/v1/*` → FastAPI) for `__Host-` cookies, `SameSite=Lax`, no wildcard CORS. | D19 |

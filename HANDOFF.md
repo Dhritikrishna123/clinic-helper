@@ -1,8 +1,8 @@
 # Resume here
 
-**Current state** · Documentation baseline 0.3. [M0-01](TASKS.md) is **DONE** (documentation only): created [specs/002-identity.md](specs/002-identity.md) and [specs/002-acceptance.md](specs/002-acceptance.md) (IDN01–IDN22) and linked both from [README](README.md). No application, runtime environment, migration, package scripts or CI has been created in this repository. No application tests have run. All milestones remain pending.
+**Current state** · Documentation baseline 0.3 (Git initialized on `main`). [M0-01](TASKS.md) and [M0-02](TASKS.md) are **DONE** (documentation only): identity spec [specs/002-identity.md](specs/002-identity.md), acceptance cases [specs/002-acceptance.md](specs/002-acceptance.md) (`IDN01`–`IDN22`), and Working decisions `D16`–`D19` in [docs/DECISIONS.md](docs/DECISIONS.md) (Keycloak self-hosted OIDC baseline, `acr`/`auth_time` MFA mapping, back-channel logout + 5-min revocation freshness, uniform `404 INVITATION_INVALID`, deterministic mock OIDC harness, same-site `__Host-` proxy topology). No application, runtime environment, migration, package scripts or CI has been created yet. All milestones remain pending.
 
-**Next task** · M0-02 in [TASKS](TASKS.md). Record OIDC provider choice, factor support, revocation, setup constraints and alternatives in [docs/DECISIONS.md](docs/DECISIONS.md), and resolve the 8 provider-dependent open questions listed in `specs/002-identity.md` §7.
+**Next task** · M0-03 in [TASKS](TASKS.md). Backend scaffold and isolated local PostgreSQL. Pin versions. Verify clean install, health checks and disposable test database connection.
 
 ## Start a session
 

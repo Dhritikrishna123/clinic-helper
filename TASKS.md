@@ -7,7 +7,7 @@ References use [product IDs](PRD.md), [A cases](specs/001-acceptance.md) and [T 
 | Task | State | Needs | Deliverable and exit evidence |
 |---|---|---|---|
 | M0-01 | DONE | — | P01, P07. Write identity and provisioning spec plus negative cases. Produced `specs/002-identity.md` and `specs/002-acceptance.md` (IDN01–IDN22). Linked from `README.md`. Documentation only. |
-| M0-02 | TODO | M0-01 | Record OIDC provider choice, factor support, revocation, setup constraints and alternatives in [decisions](docs/DECISIONS.md). Resolve provider-specific contract gaps. |
+| M0-02 | DONE | M0-01 | Recorded Working decisions D16–D19 in [decisions](docs/DECISIONS.md) (Keycloak OIDC baseline, MFA `acr`/`auth_time`, back-channel logout + 5-min revocation freshness, uniform `404 INVITATION_INVALID`, same-org branch switch, mock OIDC harness, same-site `__Host-` proxy topology). Resolved all 8 gaps in `specs/002-identity.md` §7 and `specs/002-acceptance.md`. |
 | M0-03 | TODO | M0-02 | Backend scaffold and isolated local PostgreSQL. Pin versions. Verify clean install, health checks and disposable test database connection. |
 | M0-04 | TODO | M0-03 | Add access fixtures and failing tests for two organizations, two branches and invalid sessions. Record intended failures for A01, A02 and T09–T12. |
 | M0-05 | TODO | M0-04 | Initial identity and tenancy migrations, runtime role and isolation policies. Verify fresh upgrade, rollback rehearsal and T10. |

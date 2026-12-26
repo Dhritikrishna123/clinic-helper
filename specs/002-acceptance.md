@@ -44,8 +44,8 @@ Every case below must be verified against real PostgreSQL with restricted roles 
 | IDN06 | Call `POST /api/v1/platform/organizations` with `Idempotency-Key` `K1`, then retry with identical body, then retry with modified `displayName` under `K1`. | First call returns `201` (with one-time invite token). Exact retry replays `201` receipt without raw token or duplicate org/branch. Modified body returns `422 KEY_REUSED`. | F01, T06 |
 | IDN07 | `acct_east_own_a` issues an invite for `br_east_1`, then attempts to issue an invite including `br_west_1`. | `br_east_1` invite succeeds `201`. Request including `br_west_1` fails `404 NOT_FOUND` (no existence leak) and creates zero rows. | S03, A01, T09 |
 | IDN08 | `acct_east_own_a` resends an existing pending invite (`resendOfInvitationId`). Attempt to redeem the **prior** token, then redeem the **new** token. | Prior token marked `SUPERSEDED`; redemption fails `404 INVITATION_INVALID`. New token succeeds once `200`. | S01, T12 |
-| IDN09 | Advance clock past 24 hours on a pending invite. Attempt `POST /api/v1/invitations/accept`. | Rejected (expired/invalid per M0-02 uniformity decision). Zero membership or branch grant created. | S01, T12 |
-| IDN10 | Two independent PostgreSQL connections concurrently call `POST /api/v1/invitations/accept` with the same valid token (different idempotency keys). | Exactly one succeeds `200` creating one membership. The second fails with no duplicate membership, grant, or audit success event. | S01, C02, T12 |
+| IDN09 | Advance clock past 24 hours on a pending invite. Attempt `POST /api/v1/invitations/accept`. | Rejected with uniform `404 INVITATION_INVALID` (D18; internal audit logs expired reason). Zero membership or branch grant created. | S01, T12 |
+| IDN10 | Two independent PostgreSQL connections concurrently call `POST /api/v1/invitations/accept` with the same valid token (different idempotency keys). | Exactly one succeeds `200` creating one membership. The second fails with uniform `404 INVITATION_INVALID` (D18) and no duplicate membership, grant, or audit success event. | S01, C02, T12 |
 | IDN11 | Pass invitation token in URL query string (`POST /api/v1/invitations/accept?token=...`). | Rejected `422 VALIDATION_ERROR`. Token never written to request logs or audit events. | S01, O01, T21 |
 | IDN12 | `acct_east_own_a` and `acct_east_own_b` concurrently attempt to revoke each other's `OWNER` membership in `org_east` (with fresh MFA). | Org owner guard serializes both (C02 Rank 1). Exactly one succeeds `200`; the other fails `409 LAST_OWNER_PROTECTED`. At least one active `OWNER` remains. | S01, C02, T12 |
 | IDN13 | Single remaining owner attempts self-revocation or demotion. Also attempt owner transfer/revocation with `mfaVerifiedAt` older than 5 minutes. | Last-owner attempt returns `409 LAST_OWNER_PROTECTED`. Stale MFA returns `403 STEP_UP_REQUIRED`. | S01, T12 |
@@ -59,10 +59,9 @@ Every case below must be verified against real PostgreSQL with restricted roles 
 | IDN21 | Run a background job via `clinic_worker` scoped to `org_east` attempting to read or mutate `org_west` rows (and running with no scope set). | Rejected/zero rows under RLS. `clinic_worker` has no `BYPASSRLS` and cannot inherit a previous job's scope. | S04, T09, T10 |
 | IDN22 | Seed canary secrets (`canary_token`, `canary_code`, `canary_hint`) into callbacks, invites, and rejected requests. Disable audit sink and attempt a provisioning or revocation mutation. | Zero canary strings in logs, error envelopes, or audit rows. Mandatory audit failure blocks mutation/disclosure (fail closed). | O01, T21 |
 
-## Pending M0-02 clarifications impacting tests
+## Resolved M0-02 clarifications (Working defaults D16–D19)
 
-Before implementing automated tests for IDN01–IDN22, M0-02 must lock down:
-- Exact OIDC `amr`/`acr` values for `IDN04` and `IDN13`.
-- Uniform error code (`404 INVITATION_INVALID` vs `409 INVITATION_EXPIRED`) for `IDN09` and `IDN10`.
-- Whether same-org branch switch rotates the session ID in `IDN17`.
-- Local mock OIDC harness design for `IDN01`–`IDN04`.
+- `IDN04` & `IDN13`: `acr` values mapped per D17 (`urn:clinic:loa:phishing_resistant` vs `urn:clinic:loa:mfa`), `auth_time` within 5 minutes for step-up.
+- `IDN09` & `IDN10`: uniform `404 INVITATION_INVALID` per D18.
+- `IDN17`: org switch rotates server session ID; same-org branch switch updates `activeBranchId`, increments `scopeVersion`, and rotates CSRF token per D18.
+- `IDN01`–`IDN04`: tested against a deterministic local RS256 mock OIDC issuer with zero external network access per D19.

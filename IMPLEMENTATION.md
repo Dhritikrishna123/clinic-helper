@@ -44,3 +44,15 @@ Checks skipped and reason: Runtime, DB, OIDC, CI, and UI checks skipped — docu
 Risks, rollback and open decisions: 8 provider-dependent questions recorded in specs/002-identity.md §7 for M0-02 (OIDC provider, acr/amr MFA claims, revocation feed, invite recipient binding & error uniformity, same-org branch switch rotation, recovery procedure, local mock OIDC harness, cookie/domain topology). No runtime rollback needed.
 Next eligible task: M0-02
 ```
+
+### M0-02 · OIDC provider and identity contract defaults
+
+```text
+Task / status / revision: M0-02 / DONE / doc baseline 0.3 (Working proposals D16–D19; documentation only)
+Requirements and test IDs: P01, P07, P08; S01–S02; D16–D19; specs/002-identity.md §7; specs/002-acceptance.md (IDN01–IDN22, IDN04/09/10/13/17 clarified); T12–T13
+Files changed: docs/DECISIONS.md, specs/002-identity.md, specs/002-acceptance.md, TASKS.md, IMPLEMENTATION.md, HANDOFF.md
+Checks run, working directory and observed results: PowerShell static link & ID check in C:\Code\clinic-management — checked 44 local links across 6 files (0 broken), found 19 unique contiguous decision IDs (D01..D19, 0 duplicates).
+Checks skipped and reason: Runtime, DB, Keycloak container, and OIDC mock harness checks skipped — documentation-only task; no external provider registered.
+Risks, rollback and open decisions: D16–D19 are Working (not user-confirmed). Keycloak can be swapped by changing OIDC_ISSUER, OIDC_CLIENT_ID, and acr mapping config since internal identity relies solely on (iss, sub). No runtime rollback needed.
+Next eligible task: M0-03
+```
