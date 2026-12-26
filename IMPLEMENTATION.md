@@ -1,0 +1,46 @@
+# Delivery plan
+
+Status at revision 0.3 · Documentation only. Apply the [engineering test gates](docs/TEST_STRATEGY.md) alongside each milestone. Every development milestone below is pending. No deployment or application tests have run.
+
+| Stage | Deliverable | Exit evidence |
+|---|---|---|
+| M0 | Standalone repository foundations, UI parity inventory, identity provider choice, local PostgreSQL, initial migrations, OpenAPI conventions and CI | Fresh install, migration rehearsal, typed client check, visual comparison of reference controls and negative authentication tests |
+| M1 | P01–P03 · Provisioning, branch isolation, practitioner verification, schedules and patient lookup | Complete missing API contracts first. A01–A05 plus branch isolation against real PostgreSQL |
+| M2 | P04, P07 · Atomic desk booking and retries | A06–A09, A15 with real concurrent transactions and network retries |
+| M3 | P05 · Doctor list and desk queue | A10–A13, A16 and design review across viewports |
+| M4 | P06 · Collection ledger, reversal and reporting | A14, access matrix regression, local-day reconciliation and owner review |
+| M5 | Pilot readiness | All A01–A16, restore drill, privacy review, usability timing and documented rollout and rollback |
+| Later | Branded public booking, extended OPD and optional MedNearby integration | Separate numbered specs, acceptance cases and decision revisions before implementation |
+
+## First development task
+
+Write the M0 identity and provisioning contract including invitation expiry, revocation, session handling and a synthetic tenant fixture. Define failing access tests before implementing endpoints. Keep the first slice limited to an authenticated branch context and a matching shell.
+
+## Evidence log
+
+For each change record date or revision, IDs, commands, result, evidence location and unresolved risks. Leave milestones pending until exit evidence exists. Documentation validation is separate from runtime verification.
+
+### Revision 0.2
+
+Engineering specs and T01–T28 written. All A and T scenarios remain unexecuted. Before M0 implementation complete identity provider selection, callback and provisioning schemas and negative test fixtures. Production requires an approved privacy schedule, operational owners, measured restoration and authorization evidence. Public holds, delegated access and external settlement remain disabled.
+
+M3 prerequisite: specify and verify practitioner confirmation for mistaken calls before enabling the correction route. Include the T15 interruption assertions.
+
+Documentation review used PowerShell Get-ChildItem and regex checks across 19 Markdown files for relative links and unique A, T, P and D definitions. All 42 local links and 67 definitions passed. This is static evidence only.
+
+
+### Revision 0.3 · Agent handoff
+
+Added six workflow documents. [M0-01](TASKS.md) remains the first unstarted task. Proposed project paths and coding defaults are planning guidance. The engineering contracts remain at 0.2. Static review covers relative links, ordered task dependencies and handoff consistency. No runtime, access or concurrency checks executed.
+
+### M0-01 · Identity and provisioning specification
+
+```text
+Task / status / revision: M0-01 / DONE / doc baseline 0.3 (documentation only)
+Requirements and test IDs: P01, P07, P08; S01–S04, C02, F01–F02, I01, O01; IDN01–IDN22; cross-referenced A01–A02, T06, T09–T13, T21
+Files changed: specs/002-identity.md (new), specs/002-acceptance.md (new), README.md, TASKS.md, IMPLEMENTATION.md, HANDOFF.md
+Checks run, working directory and observed results: PowerShell static link & ID check in C:\Code\clinic-management — checked 68 local links across 6 files (0 broken), found 22 unique contiguous IDN definitions (IDN01..IDN22, 0 duplicates).
+Checks skipped and reason: Runtime, DB, OIDC, CI, and UI checks skipped — documentation-only task; no application code or provider exists yet.
+Risks, rollback and open decisions: 8 provider-dependent questions recorded in specs/002-identity.md §7 for M0-02 (OIDC provider, acr/amr MFA claims, revocation feed, invite recipient binding & error uniformity, same-org branch switch rotation, recovery procedure, local mock OIDC harness, cookie/domain topology). No runtime rollback needed.
+Next eligible task: M0-02
+```

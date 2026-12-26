@@ -1,0 +1,42 @@
+# Task queue
+
+Read one row at a time. All tasks start TODO. Use ACTIVE, BLOCKED or DONE with evidence in [IMPLEMENTATION](IMPLEMENTATION.md). Choose the first TODO whose dependencies are DONE unless the user sets a different priority. Work on one task per handoff. Split a row into named subtasks before implementation if it cannot be reviewed independently. Never mark a whole milestone complete from one task.
+
+References use [product IDs](PRD.md), [A cases](specs/001-acceptance.md) and [T cases](docs/TEST_STRATEGY.md). Consult [security](docs/SECURITY.md), [data integrity](docs/DATA_INTEGRITY.md), [concurrency](docs/CONCURRENCY.md) and [recovery](docs/FAILURE_RECOVERY.md) whenever affected.
+
+| Task | State | Needs | Deliverable and exit evidence |
+|---|---|---|---|
+| M0-01 | DONE | — | P01, P07. Write identity and provisioning spec plus negative cases. Produced `specs/002-identity.md` and `specs/002-acceptance.md` (IDN01–IDN22). Linked from `README.md`. Documentation only. |
+| M0-02 | TODO | M0-01 | Record OIDC provider choice, factor support, revocation, setup constraints and alternatives in [decisions](docs/DECISIONS.md). Resolve provider-specific contract gaps. |
+| M0-03 | TODO | M0-02 | Backend scaffold and isolated local PostgreSQL. Pin versions. Verify clean install, health checks and disposable test database connection. |
+| M0-04 | TODO | M0-03 | Add access fixtures and failing tests for two organizations, two branches and invalid sessions. Record intended failures for A01, A02 and T09–T12. |
+| M0-05 | TODO | M0-04 | Initial identity and tenancy migrations, runtime role and isolation policies. Verify fresh upgrade, rollback rehearsal and T10. |
+| M0-06 | TODO | M0-05 | Implement authenticated branch context, login, revocation and logout. Verify relevant M0-04 tests, T11–T13 and safe audit T21. |
+| M0-07 | TODO | M0-06 | Review [API](docs/API.md) snapshot and generate typed client. Test error contracts, role projections and regeneration without drift. |
+| M0-08 | TODO | M0-07 | Inventory MedNearby primitives, scaffold localized shell and display authorized branch. Compare [design](design/DESIGN.md) at three widths and verify scope clearing. |
+| M0-09 | TODO | M0-08 | Wire clean-install CI, document actual commands and complete M0 threat, migration, contract and access review. |
+| M1-01 | TODO | M0-09 | P01. Implement operator provisioning, owner invitations and revocation. Prove A01–A02, last-owner safety and invitation races. |
+| M1-02 | TODO | M1-01 | P02. Specify then implement practitioner verification and branch engagement. Test rejected links and restricted views. |
+| M1-03 | TODO | M1-02 | P02. Specify templates and leave, then implement scheduling guards and generated places. Verify A03–A04 and T14. |
+| M1-04 | TODO | M1-01 | P03. Patient creation, lookup and disambiguation. Verify A05, T09, T13, T16 and T21. |
+| M2-01 | TODO | M1-03, M1-04 | P07. Implement operation receipts, lookup, audit and outbox boundaries. Verify T05–T07. |
+| M2-02 | TODO | M2-01 | P04. Implement slot and token reservations. Verify A06–A09, A15, T01, T03–T05 and T22 against PostgreSQL. |
+| M2-03 | TODO | M2-02 | P04. Integrate desk booking, fee review and uncertain response handling. Demonstrate T07 and A16 booking flow. |
+| M3-01 | TODO | M2-03 | P05. Check-in, queue, delay and doctor actions. Specify mistaken-call confirmation first. Verify A10–A11 and T15. |
+| M3-02 | TODO | M3-01 | P05. Cancellation, moves, pause and closure. Verify A12–A13, T02, T08 and interruption cases. |
+| M3-03 | TODO | M3-02 | P05. Complete desk and doctor screens. Run A16 and visual, keyboard and access review. |
+| M4-01 | TODO | M3-03 | P06. Desk collections and owner reversals. Use synthetic transactions. Verify A14 and T17. |
+| M4-02 | TODO | M4-01 | P06. Local-day reports and reconciliation. Verify posting boundaries, immutable history and restricted access. |
+| M5-01 | TODO | M4-02 | P08. Run [capacity](docs/SCALABILITY.md), [monitoring](docs/OBSERVABILITY.md), restore and incident exercises. Record T18–T20 and unresolved risks. |
+| M5-02 | TODO | M5-01 | P08. Review [privacy](docs/PRIVACY.md), independent access review, all enabled A and T cases and rollback evidence. Issue readiness decision only. No deployment. |
+
+## M0-01 · First assignment
+
+Read S01–S04 in security, the P01 role table, [architecture](docs/ARCHITECTURE.md), API errors and T09–T13. Produce `specs/002-identity.md` and `specs/002-acceptance.md`. Link both from README. Keep this task documentation-only.
+
+1. Define actors, trusted identity fields, session lifecycle and tenant selection. Describe callback verification, invalid sessions, organization switching and stale tabs.
+2. Give method, path, permitted actor, input, response, errors, audit and replay semantics for provisioning, invitation issue, acceptance, revocation, branch context and logout. Distinguish protocol callbacks from ordinary keyed writes.
+3. Specify a synthetic two-tenant fixture and enumerable cases IDN01 onward. Include invitation expiry, duplicate redemption, concurrent last-owner changes, forged branch IDs, revoked membership, worker isolation and old-scope responses.
+4. Cross-reference existing A and T cases. Verify unique IDs, local links and consistency with S01–S04. List provider-dependent questions for M0-02. No application scaffolding or registration with an external provider.
+
+Future public checkout and gateway work is outside this queue. T23–T28 stay deferred until separately authorized.
