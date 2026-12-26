@@ -65,6 +65,7 @@ def test_t12_jwt_oidc_verifier_rejects_bad_alg_iss_aud_and_nonce() -> None:
         "aud": "clinic-web",
         "nonce": "nonce_abc",
         "iat": int(now.timestamp()),
+        "auth_time": int(now.timestamp()),
         "exp": int((now + timedelta(minutes=5)).timestamp()),
         "acr": "urn:clinic:loa:phishing_resistant",
     }
@@ -72,6 +73,17 @@ def test_t12_jwt_oidc_verifier_rejects_bad_alg_iss_aud_and_nonce() -> None:
     token = jwt.encode(valid_claims, private_key, algorithm="RS256")
     verified = verifier.verify_id_token(token, signing_key=public_key, expected_nonce="nonce_abc")
     assert verified.subject == "sub_synthetic_1"
+    for change in (
+        {"auth_time": None},
+        {"auth_time": int(now.timestamp()) - 600},
+        {"auth_time": True},
+        {"auth_time": int(now.timestamp()) + 3600},
+        {"azp": "wrong"},
+        {"aud": ["clinic-web", "other"]},
+    ):
+        malformed = jwt.encode({**valid_claims, **change}, private_key, algorithm="RS256")
+        with pytest.raises(AppError):
+            verifier.verify_id_token(malformed, signing_key=public_key, expected_nonce="nonce_abc")
     assert verified.mfa_strength == "phishing_resistant"
 
     # Wrong nonce rejected
@@ -184,6 +196,7 @@ def test_t11_t12_t13_t21_callback_replay_csrf_polling_logout_and_audit() -> None
 
         # 4. Polling GET /context does NOT extend idleExpiresAt (T13 / IDN18).
         ctx1 = client.get("/api/v1/context")
+        assert ctx1.json()["csrfToken"] == csrf_token
         ctx2 = client.get("/api/v1/context")
         assert ctx1.status_code == 200 and ctx2.status_code == 200
         assert ctx1.json()["idleExpiresAt"] == ctx2.json()["idleExpiresAt"]
@@ -213,8 +226,9 @@ def test_t11_t12_t13_t21_callback_replay_csrf_polling_logout_and_audit() -> None
             assert leaked == 0
 
         # 7. Audit failure fails closed with 503 AUDIT_UNAVAILABLE (T21).
-        with Session(app_engine) as s, patch.object(
-            s, "execute", side_effect=RuntimeError("db down")
+        with (
+            Session(app_engine) as s,
+            patch.object(s, "execute", side_effect=RuntimeError("db down")),
         ):
             with pytest.raises(AppError) as exc:
                 record_audit_event(s, action="test.fail_closed", outcome="DENIED")
@@ -239,9 +253,7 @@ def test_t11_t12_t13_t21_callback_replay_csrf_polling_logout_and_audit() -> None
                 text("DELETE FROM auth_attempts WHERE state_digest = :s"),
                 {"s": sha256_hex(state)},
             )
-            conn.execute(
-                text("DELETE FROM audit_events WHERE reason_code = 'AUTH_CALLBACK_INVALID'")
-            )
+
         app_engine.dispose()
         migrator_engine.dispose()
 

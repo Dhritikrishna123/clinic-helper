@@ -70,7 +70,9 @@ def seeded_env() -> Generator[dict[str, object], None, None]:
 
         assert isinstance(conn, Connection)
         raw_sess = generate_opaque_token(32)
-        raw_csrf = generate_opaque_token(32)
+        from app.modules.identity.service import csrf_for
+
+        raw_csrf = csrf_for(raw_sess, 1)
         conn.execute(
             text(
                 """
@@ -346,3 +348,41 @@ def test_t12_invalid_oidc_callback_rejected_with_envelope(
         params={"code": "synthetic_code", "state": "replayed_or_invalid_state"},
     )
     _assert_error_envelope(response, 401, "AUTH_CALLBACK_INVALID")
+
+
+def test_r04_discovery_rotation_and_owner_proof(seeded_env):
+    client = seeded_env["client"]
+    token, proof = seeded_env["sessions"]["own_a"]
+    target = {"orgId": str(seeded_env["org_east"]), "branchId": str(seeded_env["br_east_2"])}
+    with seeded_env["migrator_engine"].begin() as conn:
+        conn.execute(
+            text(
+                "UPDATE login_sessions SET active_org_id=NULL, active_branch_id=NULL "
+                "WHERE session_digest=:d"
+            ),
+            {"d": sha256_hex(token)},
+        )
+    headers = {"Cookie": f"__Host-clinic_session={token}", "Origin": ORIGIN, "X-CSRF-Token": proof}
+    data = client.get("/api/v1/context", headers=headers).json()
+    assert {b["branchId"] for b in data["availableBranches"]} == {
+        str(seeded_env["br_east_1"]),
+        target["branchId"],
+    }
+    assert data["csrfToken"] == proof
+    response = client.post("/api/v1/context/select", json=target, headers=headers)
+    assert response.status_code == 200
+    new_token = response.cookies["__Host-clinic_session"]
+    assert new_token != token
+    assert client.get("/api/v1/context", headers=headers).status_code == 401
+    headers["Cookie"] = f"__Host-clinic_session={new_token}"
+    assert client.post("/api/v1/context/select", json=target, headers=headers).status_code == 403
+    assert (
+        client.get("/api/v1/context", headers=headers).json()["csrfToken"]
+        == response.json()["csrfToken"]
+    )
+    with seeded_env["migrator_engine"].begin() as conn:
+        conn.execute(
+            text("UPDATE login_sessions SET mfa_strength='standard' WHERE session_digest=:d"),
+            {"d": sha256_hex(new_token)},
+        )
+    assert client.get("/api/v1/context", headers=headers).status_code == 403

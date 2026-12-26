@@ -1,20 +1,22 @@
 """HTTP routes for OIDC callbacks, session lifecycle, context, and guarded boundaries."""
 
 from fastapi import APIRouter, Depends, Query, Request, Response
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
 from app.core.settings import get_settings
 from app.infrastructure.database import get_db_session
-from app.infrastructure.oidc import OidcProviderAdapter, UnconfiguredOidcAdapter
+from app.infrastructure.keycloak import configured_client
+from app.infrastructure.oidc import OidcProviderAdapter
 from app.modules.identity.schemas import (
     ContextResponse,
     ContextSelectRequest,
     DeskShellResponse,
     InvitationIssueRequest,
     LogoutResponse,
+    Realm,
 )
 from app.modules.identity.security import (
     AUTH_COOKIE_NAME,
@@ -25,7 +27,9 @@ from app.modules.identity.security import (
 )
 from app.modules.identity.service import (
     build_context_response,
+    csrf_for,
     handle_oidc_callback,
+    initiate_login,
     logout_session,
     require_branch_role,
     resolve_authenticated_session,
@@ -37,8 +41,26 @@ from app.modules.operations.audit import record_audit_event
 router = APIRouter(prefix="/api/v1", tags=["identity"])
 
 
-def get_oidc_adapter() -> OidcProviderAdapter:
-    return UnconfiguredOidcAdapter()
+def get_oidc_adapter() -> OidcProviderAdapter | None:
+    # Tests may inject an adapter. Real callbacks resolve the realm from the consumed attempt.
+    return None
+
+
+@router.get("/auth/login", status_code=302, response_class=RedirectResponse)
+def login(realm: Realm = "clinic", db: Session = Depends(get_db_session)) -> Response:  # noqa: B008
+    provider = configured_client(realm)
+    state, nonce, challenge, cookie = initiate_login(
+        db, realm=realm, redirect_uri=provider.callback
+    )
+    response = RedirectResponse(
+        provider.authorize_url(state, nonce, challenge),
+        status_code=302,
+        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+    )
+    response.set_cookie(
+        AUTH_COOKIE_NAME, cookie, secure=True, httponly=True, samesite="lax", max_age=300, path="/"
+    )
+    return response
 
 
 def _enforce_origin(request: Request) -> None:
@@ -85,7 +107,7 @@ def auth_callback(
     code: str = Query(default=""),
     state: str = Query(default=""),
     db: Session = Depends(get_db_session),  # noqa: B008
-    oidc_adapter: OidcProviderAdapter = Depends(get_oidc_adapter),  # noqa: B008
+    oidc_adapter: OidcProviderAdapter | None = Depends(get_oidc_adapter),  # noqa: B008
 ) -> Response:
     issued = handle_oidc_callback(
         db,
@@ -100,9 +122,16 @@ def auth_callback(
         content=payload.model_dump(mode="json"),
         headers={"Cache-Control": "no-store"},
     )
-    _set_session_cookie(resp, issued.raw_session_token)
-    resp.delete_cookie(key=AUTH_COOKIE_NAME, path="/", secure=True, httponly=True, samesite="lax")
-    return resp
+    final: Response = resp
+    if "text/html" in request.headers.get("accept", ""):
+        final = RedirectResponse(
+            "/en",
+            status_code=303,
+            headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+        )
+    _set_session_cookie(final, issued.raw_session_token)
+    final.delete_cookie(key=AUTH_COOKIE_NAME, path="/", secure=True, httponly=True, samesite="lax")
+    return final
 
 
 @router.post("/auth/logout", response_model=LogoutResponse)
@@ -141,7 +170,9 @@ def get_context(
         raw_session_token=request.cookies.get(SESSION_COOKIE_NAME),
         touch_activity=False,
     )
-    payload = build_context_response(db, ctx)
+    proof = csrf_for(request.cookies[SESSION_COOKIE_NAME], ctx.scope_version)
+    verify_csrf(ctx, proof)
+    payload = build_context_response(db, ctx, csrf_token_value=proof)
     return JSONResponse(
         status_code=200,
         content=payload.model_dump(mode="json"),
@@ -166,6 +197,7 @@ def context_select(
     payload, new_raw_session = select_context(
         db,
         ctx,
+        raw_session_token=request.cookies[SESSION_COOKIE_NAME],
         org_id_raw=body.orgId,
         branch_id_raw=body.branchId,
     )

@@ -85,6 +85,10 @@ class JwtOidcVerifier:
         if not isinstance(issuer, str) or not isinstance(subject, str) or not subject:
             raise AppError("AUTH_CALLBACK_INVALID", "authentication", 401)
 
+        if (
+            "azp" in claims or isinstance(claims["aud"], list) and len(claims["aud"]) > 1
+        ) and claims.get("azp") != self.expected_audience:
+            raise AppError("AUTH_CALLBACK_INVALID", "authentication", 401)
         acr = claims.get("acr")
         if acr == self.phishing_resistant_acr:
             mfa_strength = "phishing_resistant"
@@ -95,10 +99,12 @@ class JwtOidcVerifier:
             raise AppError("MFA_REQUIRED", "authentication", 401)
 
         auth_time_raw = claims.get("auth_time")
-        if isinstance(auth_time_raw, int | float):
-            mfa_verified_at = datetime.fromtimestamp(auth_time_raw, tz=UTC)
-        else:
-            mfa_verified_at = datetime.now(tz=UTC)
+        now = datetime.now(tz=UTC).timestamp()
+        if type(auth_time_raw) is not int or not 0 < auth_time_raw <= now + 30:
+            raise AppError("AUTH_CALLBACK_INVALID", "authentication", 401)
+        if now - auth_time_raw > 300:
+            raise AppError("MFA_REQUIRED", "authentication", 401)
+        mfa_verified_at = datetime.fromtimestamp(auth_time_raw, tz=UTC)
 
         return VerifiedIdentity(
             issuer=issuer,
@@ -106,17 +112,3 @@ class JwtOidcVerifier:
             mfa_strength=mfa_strength,
             mfa_verified_at=mfa_verified_at,
         )
-
-
-class UnconfiguredOidcAdapter:
-    """Default adapter before a real Keycloak/OIDC provider is wired (fails closed)."""
-
-    def exchange_and_verify(
-        self,
-        *,
-        code: str,
-        code_verifier: str,
-        redirect_uri: str,
-        expected_nonce: str,
-    ) -> VerifiedIdentity:
-        raise AppError("AUTH_CALLBACK_INVALID", "authentication", 401)

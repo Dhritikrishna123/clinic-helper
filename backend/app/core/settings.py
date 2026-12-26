@@ -25,6 +25,14 @@ class Settings(BaseSettings):
     test_database_url: str | None = None
     migration_database_url: str | None = None
 
+    public_origin: str = "http://localhost:3000"
+    oidc_issuer: str = ""
+    oidc_client_id: str = ""
+    oidc_client_secret: str = Field(default="", repr=False)
+    platform_issuer: str = ""
+    platform_client_id: str = ""
+    platform_client_secret: str = Field(default="", repr=False)
+
     cors_allowed_origins: str = "http://localhost:3000"
 
     @property

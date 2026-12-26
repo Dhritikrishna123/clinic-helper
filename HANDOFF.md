@@ -1,8 +1,8 @@
 # Resume here
 
-**Current state** · Git on `main`. **Milestone M0 (`M0-01`–`M0-09`) is DONE.** Backend scaffold, PostgreSQL 16 test DB with restricted roles, migrations `0001`+`0002` (with `FORCE ROW LEVEL SECURITY` and append-only `audit_events`), PyJWT RS256 OIDC verification, opaque `__Host-` sessions, branch context, CSRF/origin/64KiB guards, drift-free OpenAPI + TS types, MedNearby parity inventory (`Nearby@df86a05`), minimal localized shell + `ScopeController`, CI workflow (`.github/workflows/ci.yml`), and [docs/M0_REVIEW.md](docs/M0_REVIEW.md) are all committed and verified (`16/16` backend tests, `2/2` frontend scope tests, `ruff`, `mypy --strict`, `52/52` doc links). Visual screenshot QA (390/768/1440px) and live Keycloak container wiring remain deferred.
+**Current state** · M0-R implemented locally. Read [verification and setup](docs/M0_REMEDIATION.md) and [R01–R08](specs/003-remediation.md). The clinic shell and backend run independently of MedNearby. Migration 0003 is required. No public release or live patient use.
 
-**Next task** · M1-01 in [TASKS](TASKS.md). `P01`. Implement operator provisioning, owner invitations, acceptance, and revocation. Prove `A01`–`A02`, last-owner safety, and invitation races against PostgreSQL.
+**Next task** · M1-01 after local review. Implement operator provisioning, invitations and revocation. Verify last-owner safety, A01–A02 and invitation races. Keep remote Actions verification separate. Never assume a configured remote.
 
 ## Start a session
 
@@ -13,7 +13,7 @@
 
 ## Pending choices
 
-OIDC provider and exact tooling versions remain undecided. Public checkout and live payments are disabled. Deployment, real patient use and MedNearby changes are outside this assignment. Detailed public hold cases exist solely to protect future compatibility.
+Keycloak is the working provider. Configure an environment-specific realm and run the deployment checks in the remediation guide. Public checkout and live payments are disabled. Deployment, real patient use and MedNearby changes are outside this assignment. Detailed public hold cases exist solely to protect future compatibility.
 
 ## Copyable agent prompt
 

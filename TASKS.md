@@ -11,10 +11,10 @@ References use [product IDs](PRD.md), [A cases](specs/001-acceptance.md) and [T 
 | M0-03 | DONE | M0-02 | Backend scaffold (`backend/`, `infra/compose.yml`, `infra/postgres/init-roles.sql`), pinned `requirements.lock`, `ruff` (pass), `mypy --strict` (pass), isolated PostgreSQL `16.6-alpine` (`clinic-postgres-test` healthy, restricted roles `rolsuper=f, rolbypassrls=f`), and `pytest` (4/4 pass including live DB connection). |
 | M0-04 | DONE | M0-03 | Added synthetic two-tenant fixtures (`backend/tests/fixtures/identity.py`) and 6 intended-failing security tests (`backend/tests/security/test_identity_isolation_m0_04.py`) for A01, A02, T09–T12. Baseline tests 4/4 pass; security tests 6/6 fail as intended pending M0-05 (`T10`) and M0-06 (`A01`, `A02`, `T09`, `T11`, `T12`). |
 | M0-05 | DONE | M0-04 | Added `0001_identity_and_tenancy` migration (accounts, organizations, branches, memberships, branch_grants, invitations, login_sessions; composite scoped FKs; `FORCE ROW LEVEL SECURITY` fail-closed policies; least-privilege runtime grants). Verified `upgrade head` -> `downgrade base` -> `upgrade head`, `ruff`, `mypy`, and both `T10` RLS/pool-reuse tests (6/6 pass). |
-| M0-06 | DONE | M0-05 | Added `0002_auth_and_audit` migration, PyJWT RS256 OIDC verifier, opaque `__Host-` sessions, branch context, CSRF/origin/64KiB middleware, logout, and fail-closed append-only audit. Verified `upgrade`/`downgrade`/`upgrade`, `ruff`, `mypy`, and 14/14 tests (all M0-04 `A01`/`A02`/`T09`–`T12` plus `T13` & `T21` green). |
-| M0-07 | DONE | M0-06 | Added `backend/scripts/export_openapi.py`, exported `contracts/openapi.json` and generated `frontend/lib/api/generated/types.ts`. Verified zero regeneration drift, safe role projections, `ruff`, `mypy`, and 16/16 pytest passing. |
-| M0-08 | DONE | M0-07 | Inventoried MedNearby `Nearby@df86a05` read-only (`design/PARITY_INVENTORY.md`), scaffolded standalone localized shell (`frontend/`) with tokens, English dictionary, and `ScopeController`. Verified scope-clearing tests (`npm run test:scope` 2/2 pass). Screenshot QA at 390/768/1440px explicitly deferred pending Next.js + Playwright install (required before M3-03/pilot UI sign-off). |
-| M0-09 | DONE | M0-08 | Added `.github/workflows/ci.yml` (`permissions: contents: read`), documented verified commands and M0 threat/migration/contract/access review in [docs/M0_REVIEW.md](docs/M0_REVIEW.md). Full sweep passed: `alembic downgrade base` -> `upgrade head`, `ruff`, `mypy`, 16/16 backend tests, 2/2 frontend scope tests, 52/52 links. |
+| M0-06 | DONE | M0-05 | Keycloak code exchange, MFA proof, transaction boundaries and reload-safe context. See [M0-R](docs/M0_REMEDIATION.md). |
+| M0-07 | DONE | M0-06 | Regenerated OpenAPI and verified TypeScript types. See [M0-R](docs/M0_REMEDIATION.md). |
+| M0-08 | DONE | M0-07 | Runnable Next.js shell with browser verification. See [M0-R](docs/M0_REMEDIATION.md). |
+| M0-09 | DONE | M0-08 | CI definitions and local review. Remote Actions not run. See [M0-R](docs/M0_REMEDIATION.md). |
 | M1-01 | TODO | M0-09 | P01. Implement operator provisioning, owner invitations and revocation. Prove A01–A02, last-owner safety and invitation races. |
 | M1-02 | TODO | M1-01 | P02. Specify then implement practitioner verification and branch engagement. Test rejected links and restricted views. |
 | M1-03 | TODO | M1-02 | P02. Specify templates and leave, then implement scheduling guards and generated places. Verify A03–A04 and T14. |
@@ -40,3 +40,6 @@ Read S01–S04 in security, the P01 role table, [architecture](docs/ARCHITECTURE
 4. Cross-reference existing A and T cases. Verify unique IDs, local links and consistency with S01–S04. List provider-dependent questions for M0-02. No application scaffolding or registration with an external provider.
 
 Future public checkout and gateway work is outside this queue. T23–T28 stay deferred until separately authorized.
+## M0-R · Reopened before M1
+
+[Remediation R01–R08](specs/003-remediation.md) takes precedence over the earlier DONE labels on M0-06 through M0-09. Local implementation complete. See [evidence and outstanding deployment checks](docs/M0_REMEDIATION.md).

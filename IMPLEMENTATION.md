@@ -1,6 +1,6 @@
 # Delivery plan
 
-Status at revision 0.3 · Documentation only. Apply the [engineering test gates](docs/TEST_STRATEGY.md) alongside each milestone. Every development milestone below is pending. No deployment or application tests have run.
+Development baseline M0-R. See [current evidence](docs/M0_REMEDIATION.md). Older entries below are historical. M1 through M5 remain pending.
 
 | Stage | Deliverable | Exit evidence |
 |---|---|---|
@@ -179,3 +179,10 @@ Checks skipped and reason: Next.js build / Playwright screenshot QA at 390/768/1
 Risks, rollback and open decisions: M0 passing does not authorize production rollout. Full invitation/provisioning writes belong to M1-01. Rollback: git revert.
 Next eligible task: M1-01
 ```
+### M0-R · Local verification
+
+R01–R08, P01 and P07. See [setup, operational limits and rollback](docs/M0_REMEDIATION.md). Supersedes the original M0 completion claims. First negative tests reproduced the timestamp and missing CSRF bugs. No live patient records used.
+
+- Backend Python 3.12 against disposable PostgreSQL. Alembic upgrade head, downgrade to 0002_auth_and_audit and re-upgrade to 0003 passed. Ruff check app tests migrations scripts and mypy app passed. python -m pytest -q --tb=short passed 20 tests including OpenAPI drift. Starlette test client reported an AnyIO deprecation.
+- Frontend Node 26.15.1. npm ci --prefer-offline --no-audit --no-fund, npm run lint, typecheck, test:scope (2 passed), build and test:e2e with LOCAL_CHROME=1 (4 passed). npm audit --omit=dev found zero advisories. ESLint 9 printed a support warning. CI targets Node 22.
+- Live browser check with isolated local Keycloak passed before the final change from JS navigation to native sign-in form and inactive-branch validation. Final clean-build browser tests used routed responses. Repeat full provider smoke on target infrastructure. Remote CI and deployment checks pending. Next planned slice M1-01.

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#88d1d6"/><stop offset=".65" stop-color="#ffedce"/></linearGradient>
+<pattern id="windows" width="42" height="65" patternUnits="userSpaceOnUse"><path fill="#539493" d="M4 0h27v44H4z"/><path fill="#255d68" d="M4 0h27v6H4z"/><path stroke="#bde6d9" stroke-width="2" d="M17 0v44M4 20h27"/></pattern>
+<g id="tree"><path d="M-25 0Q-57-15-32-104Q-15-175 6-169Q28-166 40-59Q53 9-25 0" fill="currentColor"/><path d="M0 53v-174m0 94 22-42M0-46l-22-45" fill="none" stroke="#184c51" stroke-width="4"/></g>
+<g id="bush"><circle r="65"/><circle cx="73" cy="20" r="51"/><circle cx="116" cy="35" r="43"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h400v520H0z"/>
+<circle cx="285" cy="146" r="82" fill="#fff4cf"/>
+<path d="M0 143q24-29 54-16q24-61 72-9q30-10 49 21l44 6H0M223 190q34-15 58-12q31-37 59-8q37-48 70-10v30" fill="#fff" opacity=".55"/>
+<path d="M74 82q12-4 19 7q3-13 15-14m12-13q9-3 14 5q5-10 12-10" stroke="#367b80" fill="none" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M0 248Q70 187 156 247T400 219V490H0" fill="#8ac5b3"/>
+<path d="M0 261Q82 285 210 254T400 274V490H0" fill="#569e93"/>
+<use href="#tree" x="28" y="375" color="#347b71"/>
+<path fill="#fdf8e9" d="M52 303h301v129H52z"/><path d="M54 298h305v12H54z" fill="#1f6966"/>
+<path fill="url(#windows)" d="M75 320h260v112H75z"/>
+<path d="M111 426V229l101-31 71 38v190" fill="#b7dace"/>
+<path d="M111 426V229l101-31v228" fill="#fffaf0"/>
+<path d="M102 232l111-36 79 41" stroke="#206565" stroke-width="10" fill="none"/>
+<path d="M227 253l40 18v114h-40" fill="#558f8f"/>
+<path d="M238 257v119m14-110v110m-25-65 40 12" stroke="#bbdbcd" stroke-width="3"/>
+<path fill="#119688" d="M151 251h19v18h18v19h-18v18h-19v-18h-18v-19h18z"/>
+<path fill="#265e66" d="M128 352h68v75h-68z"/><path d="M161 352v74m-33-57h68" stroke="#aed6cd" stroke-width="4"/>
+<path fill="#218377" d="M96 340h127v16H96z"/><path fill="#17555a" d="M223 340l64 15v12l-64-11z"/>
+<path fill="#87c59f" d="M0 424h400v98H0z"/><path fill="#fae5bb" d="M120 424h85l118 96H45z"/>
+<use href="#tree" x="333" y="401" color="#388a78"/><use href="#tree" x="376" y="438" color="#246960"/>
+<use href="#bush" x="-38" y="440" fill="#207566"/><use href="#bush" x="380" y="462" fill="#277e6b"/>
+<use href="#bush" x="301" y="514" fill="#124b4a"/><use href="#bush" x="-75" y="494" fill="#124b4a"/>
+</svg>

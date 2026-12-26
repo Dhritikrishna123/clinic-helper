@@ -1,6 +1,6 @@
 # M0 Gate Review · Threat, Migration, Contract, and Access Summary
 
-Status: Completed 2026-12-26 (development baseline — **does not authorize production rollout**).
+Historical review superseded by [M0-R](M0_REMEDIATION.md). Originally completed 2026-12-26 (development baseline — **does not authorize production rollout**).
 
 ## Verified local commands
 

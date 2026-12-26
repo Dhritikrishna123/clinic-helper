@@ -1,15 +1,28 @@
 {
   "shell": {
     "brand": "Clinic Desk",
-    "branchLabel": "Active branch",
-    "dateLabel": "Local date",
-    "accountLabel": "Account",
+    "staff": "Staff access",
+    "title": "Welcome back",
+    "intro": "Sign in with your clinic account to open your workspace.",
+    "login": "Sign in to Clinic Desk",
+    "loading": "Checking your session…",
+    "empty": "No branches assigned",
+    "help": "Ask your clinic owner to assign a branch to your account.",
+    "locked": "Desk locked",
+    "unlock": "Sign in again to protect your clinic’s information.",
+    "error": "Desk unavailable",
+    "retry": "Try again",
+    "offline": "We couldn’t connect to the clinic service.",
+    "choose": "Choose a branch",
+    "active": "Active branch",
     "logout": "Sign out",
-    "loading": "Loading authorized branch context...",
-    "empty": "No branch is currently assigned to this account.",
-    "forbidden": "Access to this branch is not permitted.",
-    "privacyTitle": "Screen locked for privacy",
-    "privacyHint": "Verify your identity to unlock the desk.",
-    "notReserved": "Not reserved"
+    "lock": "Lock desk",
+    "security": "Protected by multi-factor authentication",
+    "switch": "Switch branch",
+    "roles": {
+      "DOCTOR": "Doctor",
+      "RECEPTION": "Reception",
+      "OWNER": "Owner"
+    }
   }
 }

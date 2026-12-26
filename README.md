@@ -2,11 +2,11 @@
 
 An independent outpatient scheduling SaaS for clinics and pharmacies hosting visiting doctors. Working name only. The first release lets a receptionist answer a call, find the right patient, reserve a place and run today's queue with the doctor.
 
-**Status** Specification baseline 0.3. No application, migrations or running services yet. The product direction is standalone first, optional MedNearby integration later.
+**Status** Development baseline M0-R. See [setup and verification](docs/M0_REMEDIATION.md). The product direction is standalone first, optional MedNearby integration later.
 
 ## Continuing with another coding agent
 
-Start at [HANDOFF](HANDOFF.md). Use [CONTEXT](CONTEXT.md) for a short overview and [TASKS](TASKS.md) to select one assignment. Follow [CODING_STANDARDS](CODING_STANDARDS.md), [PROJECT_STRUCTURE](PROJECT_STRUCTURE.md) and [DEFINITION_OF_DONE](DEFINITION_OF_DONE.md). These guides organize the existing specifications. No application work has been started.
+Start at [HANDOFF](HANDOFF.md). Use [CONTEXT](CONTEXT.md) for a short overview and [TASKS](TASKS.md) to select one assignment. Follow [CODING_STANDARDS](CODING_STANDARDS.md), [PROJECT_STRUCTURE](PROJECT_STRUCTURE.md) and [DEFINITION_OF_DONE](DEFINITION_OF_DONE.md). These guides organize the existing specifications. The booking engine and patient workflows are still pending.
 
 ## Reading order
 

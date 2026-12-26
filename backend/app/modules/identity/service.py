@@ -1,5 +1,6 @@
 """Identity, session lifecycle, callback verification, and branch context service."""
 
+import hmac
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import cast
@@ -9,6 +10,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
+from app.infrastructure.keycloak import configured_client
 from app.infrastructure.oidc import OidcProviderAdapter
 from app.modules.identity.schemas import (
     BranchProjection,
@@ -62,6 +64,15 @@ def _utcnow() -> datetime:
     return datetime.now(tz=UTC)
 
 
+def csrf_for(token: str, version: int) -> str:
+    return hmac.digest(token.encode(), f"csrf:{version}".encode(), "sha256").hex()
+
+
+def require_owner_mfa(strength: str, role: str) -> None:
+    if role == "OWNER" and strength != "phishing_resistant":
+        raise AppError("MFA_STRENGTH_INSUFFICIENT", "authorization", 403)
+
+
 def initiate_login(
     db: Session,
     *,
@@ -109,7 +120,7 @@ def handle_oidc_callback(
     code: str,
     state: str,
     auth_cookie: str | None,
-    oidc_adapter: OidcProviderAdapter,
+    oidc_adapter: OidcProviderAdapter | None,
 ) -> IssuedSession:
     """Atomically consume state+cookie, verify ID token, check MFA, and issue server session."""
     if not code or not state or not auth_cookie:
@@ -130,13 +141,13 @@ def handle_oidc_callback(
             """
             UPDATE auth_attempts
             SET used_at = clock_timestamp()
-            WHERE state_digest = :state_digest
+            WHERE state_digest = :state_digest AND cookie_digest = :cookie_digest
               AND used_at IS NULL
               AND expires_at > clock_timestamp()
             RETURNING id, cookie_digest, nonce, code_verifier, realm, redirect_uri
             """
         ),
-        {"state_digest": state_digest},
+        {"state_digest": state_digest, "cookie_digest": cookie_digest},
     ).fetchone()
 
     if attempt is None or not constant_time_equals(str(attempt.cookie_digest), cookie_digest):
@@ -150,8 +161,10 @@ def handle_oidc_callback(
         raise AppError("AUTH_CALLBACK_INVALID", "authentication", 401)
 
     realm = cast(Realm, attempt.realm)
+    db.commit()  # Release the one-time attempt lock before contacting the issuer.
     try:
-        verified = oidc_adapter.exchange_and_verify(
+        provider = oidc_adapter or configured_client(realm)
+        verified = provider.exchange_and_verify(
             code=code,
             code_verifier=str(attempt.code_verifier),
             redirect_uri=str(attempt.redirect_uri),
@@ -221,7 +234,7 @@ def handle_oidc_callback(
 
     now = _utcnow()
     raw_session_token = generate_opaque_token(32)
-    raw_csrf_token = generate_opaque_token(32)
+    raw_csrf_token = csrf_for(raw_session_token, 1)
     session_id = uuid4()
     idle_expires_at = now + timedelta(minutes=IDLE_TIMEOUT_MINUTES)
     absolute_expires_at = now + timedelta(hours=ABSOLUTE_TIMEOUT_HOURS)
@@ -342,12 +355,14 @@ def resolve_authenticated_session(
         mem = db.execute(
             text(
                 """
-                SELECT m.id, m.status, m.revocation_epoch, bg.status AS grant_status
+                SELECT b.status AS branch_status, bg.role, m.id, m.status, m.revocation_epoch,
+                       bg.status AS grant_status
                 FROM memberships m
                 LEFT JOIN branch_grants bg
                   ON bg.membership_id = m.id
                  AND bg.org_id = m.org_id
                  AND bg.branch_id = :branch_id
+                LEFT JOIN branches b ON b.id = bg.branch_id AND b.org_id = m.org_id
                 WHERE m.org_id = :org_id
                   AND m.account_id = :account_id
                 """
@@ -362,12 +377,15 @@ def resolve_authenticated_session(
             mem is None
             or mem.status != "ACTIVE"
             or mem.grant_status != "ACTIVE"
+            or mem.branch_status != "ACTIVE"
             or (
                 row.membership_revocation_epoch is not None
                 and int(row.membership_revocation_epoch) != int(mem.revocation_epoch)
             )
         ):
             raise AppError("SESSION_REVOKED", "authentication", 401)
+
+        require_owner_mfa(row.mfa_strength, mem.role)
 
     idle_expires_at: datetime = row.idle_expires_at
     if touch_activity:
@@ -414,10 +432,10 @@ def build_context_response(
     csrf_token_value: str = "",
 ) -> ContextResponse:
     branches: list[BranchProjection] = []
-    if ctx.realm == "clinic" and ctx.active_org_id is not None:
+    if ctx.realm == "clinic":
         db.execute(
-            text("SELECT set_config('app.org_id', :org_id, true)"),
-            {"org_id": str(ctx.active_org_id)},
+            text("SELECT set_config('app.discovery_account', :account, true)"),
+            {"account": str(ctx.account_id)},
         )
         rows = db.execute(
             text(
@@ -437,7 +455,10 @@ def build_context_response(
             ),
             {"account_id": ctx.account_id},
         ).fetchall()
+        db.execute(text("SELECT set_config('app.discovery_account', '', true)"))
         for r in rows:
+            if r.role == "OWNER" and ctx.mfa_strength != "phishing_resistant":
+                continue
             branches.append(
                 BranchProjection(
                     orgId=str(r.org_id),
@@ -466,6 +487,7 @@ def select_context(
     ctx: AuthenticatedContext,
     *,
     org_id_raw: str,
+    raw_session_token: str,
     branch_id_raw: str,
 ) -> tuple[ContextResponse, str | None]:
     """Select active (org, branch). Rotates session ID on org switch (D18, S02)."""
@@ -530,14 +552,26 @@ def select_context(
         db.commit()
         raise AppError("NOT_FOUND", "not_found", 404)
 
-    new_csrf = generate_opaque_token(32)
+    require_owner_mfa(ctx.mfa_strength, grant.role)
+    current = db.execute(
+        text(
+            "SELECT scope_version FROM login_sessions WHERE id = :id "
+            "AND revoked_at IS NULL FOR UPDATE"
+        ),
+        {"id": ctx.session_id},
+    ).scalar_one_or_none()
+    if current != ctx.scope_version:
+        raise AppError("SCOPE_CHANGED", "conflict", 409)
     new_scope_version = ctx.scope_version + 1
     org_changed = ctx.active_org_id != org_id
     new_raw_session: str | None = None
 
     if org_changed:
-        # S02 / D18: Rotate session ID when switching organizations.
         new_raw_session = generate_opaque_token(32)
+    new_csrf = csrf_for(new_raw_session or raw_session_token, new_scope_version)
+    if org_changed:
+        assert new_raw_session is not None
+        # S02 / D18: Rotate session ID when switching organizations.
         new_session_id = uuid4()
         now = _utcnow()
         db.execute(
@@ -700,7 +734,8 @@ def require_branch_role(
             FROM memberships m
             JOIN branch_grants bg
               ON bg.membership_id = m.id AND bg.org_id = m.org_id
-            WHERE m.org_id = :org_id
+            JOIN branches b ON b.id = bg.branch_id AND b.org_id = m.org_id
+            WHERE b.status = 'ACTIVE' AND m.org_id = :org_id
               AND m.account_id = :account_id
               AND m.status = 'ACTIVE'
               AND bg.branch_id = :branch_id
@@ -725,6 +760,13 @@ def require_branch_role(
         raise AppError("NOT_FOUND", "not_found", 404)
 
     role = cast(Role, grant.role)
+    require_owner_mfa(ctx.mfa_strength, role)
+    if (
+        action == "invitation.issue"
+        and role == "OWNER"
+        and (_utcnow() - ctx.mfa_verified_at > timedelta(minutes=5))
+    ):
+        raise AppError("STEP_UP_REQUIRED", "authorization", 403)
     if role not in allowed_roles:
         record_audit_event(
             db,
