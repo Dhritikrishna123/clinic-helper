@@ -1,8 +1,8 @@
 # Resume here
 
-**Current state** · Git on `main`. [M0-01](TASKS.md) and [M0-02](TASKS.md) are **DONE** (docs). [M0-03](TASKS.md) is **BLOCKED**: backend scaffold (`backend/`, `infra/compose.yml`, `infra/postgres/init-roles.sql`), isolated Python 3.12 venv + `backend/requirements.lock`, `ruff` (pass), `mypy --strict` (pass), and unit health tests (`3 passed`) are complete, but live disposable PostgreSQL verification could not run because neither Docker nor PostgreSQL is installed locally.
+**Current state** · Git on `main`. [M0-01](TASKS.md), [M0-02](TASKS.md), and [M0-03](TASKS.md) are **DONE**. Backend scaffold (`backend/`), isolated local PostgreSQL `16.6-alpine` (`infra/compose.yml` `clinic-postgres-test` running on `127.0.0.1:5433`), restricted roles (`clinic_app`, `clinic_migrator`, `clinic_worker` with `rolsuper=f, rolbypassrls=f`), `ruff`, `mypy --strict`, and `pytest` (`4 passed`) are verified.
 
-**Next task** · Unblock **M0-03** in [TASKS](TASKS.md) by installing/starting PostgreSQL 16 (or Docker Desktop for `infra/compose.yml` `postgres_test`), then run `TEST_DATABASE_URL=postgresql+psycopg://clinic_app:local_dev_only@127.0.0.1:5433/clinic_test .\.venv\Scripts\pytest.exe -m integration` from `backend/`. Once green, mark `M0-03` `DONE` and proceed to `M0-04`.
+**Next task** · M0-04 in [TASKS](TASKS.md). Add access fixtures and failing tests for two organizations, two branches, and invalid sessions. Record intended failures for `A01`, `A02`, and `T09`–`T12`.
 
 ## Start a session
 
