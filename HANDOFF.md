@@ -1,8 +1,8 @@
 # Resume here
 
-**Current state** · Git on `main`. [M0-01](TASKS.md)–[M0-04](TASKS.md) are **DONE** (`M0-04` is a test-only task). Baseline tests pass (`4/4`); `6/6` security tests in `backend/tests/security/test_identity_isolation_m0_04.py` fail **as intended** pending **M0-05** (`T10` RLS tables) and **M0-06** (`A01`, `A02`, `T09`, `T11`, `T12` auth/context routes).
+**Current state** · Git on `main`. [M0-01](TASKS.md)–[M0-05](TASKS.md) are **DONE**. Migration `0001_identity_and_tenancy` is applied and rollback-rehearsed on `clinic-postgres-test` with composite scoped FKs, `FORCE ROW LEVEL SECURITY` fail-closed policies, and least-privilege grants for `clinic_app`/`clinic_worker`. Baseline + `T10` RLS/pool-reuse tests pass (`6/6`). The 5 remaining M0-04 security tests (`A01`, `A02`, `T09`, `T11`, `T12`) await **M0-06**.
 
-**Next task** · M0-05 in [TASKS](TASKS.md). Initial identity and tenancy migrations, runtime role grants, and `FORCE ROW LEVEL SECURITY` isolation policies. Verify fresh upgrade, rollback rehearsal, and `test_t10_rls_enabled_and_forced_on_identity_and_tenancy_tables`.
+**Next task** · M0-06 in [TASKS](TASKS.md). Implement authenticated branch context, login/callback verification, revocation, and logout. Verify the remaining M0-04 tests (`A01`, `A02`, `T09`, `T11`, `T12`), `T13`, and safe audit `T21`.
 
 ## Start a session
 

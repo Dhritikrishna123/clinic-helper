@@ -96,3 +96,20 @@ Checks skipped and reason: None.
 Risks, rollback and open decisions: Do not mark M0-05/M0-06 complete while these tests are red. No feature code added. Rollback: git revert.
 Next eligible task: M0-05
 ```
+
+### M0-05 · Initial identity and tenancy migrations, role grants, and RLS
+
+```text
+Task / status / revision: M0-05 / DONE / commit pending
+Requirements and test IDs: P01, P07, S04, I01; T10, IDN20; test_t10_rls_enabled_and_forced_on_identity_and_tenancy_tables (now PASSING), test_t10_pooled_reuse_fails_closed_without_scope (PASSING)
+Files changed: infra/postgres/init-roles.sql, backend/migrations/versions/0001_identity_and_tenancy.py, backend/tests/integration/test_rls_isolation.py, TASKS.md, IMPLEMENTATION.md, HANDOFF.md
+Checks run, working directory and observed results (C:\Code\clinic-management\backend):
+  - GRANT USAGE, CREATE ON SCHEMA public TO clinic_migrator on clinic-postgres-test -> GRANT.
+  - alembic upgrade head -> downgrade base -> upgrade head as clinic_migrator -> all exit 0 cleanly.
+  - .\.venv\Scripts\ruff.exe check app tests migrations -> exit 0, "All checks passed!".
+  - .\.venv\Scripts\mypy.exe app -> exit 0, "Success: no issues found in 8 source files".
+  - pytest -k "t10 or health or db_connection" (live clinic_app + clinic_migrator on 127.0.0.1:5433) -> exit 0, "6 passed, 5 deselected in 3.81s".
+Checks skipped and reason: Remaining 5 M0-04 security tests (A01, A02, T09, T11, T12) remain intentionally red pending M0-06 route implementation.
+Risks, rollback and open decisions: Downgrade drops all 7 identity/tenancy tables cleanly (no production data exists yet). Do not use DROP/downgrade once real data exists (I05).
+Next eligible task: M0-06
+```

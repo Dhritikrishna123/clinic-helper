@@ -15,3 +15,7 @@ BEGIN
   END IF;
 END
 $$;
+
+-- PostgreSQL 15+ restricts CREATE on schema public; allow clinic_migrator to own migrations.
+GRANT USAGE, CREATE ON SCHEMA public TO clinic_migrator;
+
