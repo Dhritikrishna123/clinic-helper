@@ -130,3 +130,19 @@ Checks skipped and reason: Live Keycloak container integration deferred to later
 Risks, rollback and open decisions: Invitation token minting endpoint returns 501 after authorization checks (full issuance implemented in M1-01). Rollback: git revert + alembic downgrade -1.
 Next eligible task: M0-07
 ```
+
+### M0-07 · OpenAPI snapshot and generated typed client
+
+```text
+Task / status / revision: M0-07 / DONE / commit pending
+Requirements and test IDs: docs/API.md; test_m0_07_openapi_snapshot_and_ts_types_have_no_drift, test_m0_07_role_projections_and_error_contracts_safe
+Files changed: backend/scripts/export_openapi.py, contracts/openapi.json, frontend/lib/api/generated/types.ts, backend/tests/unit/test_openapi_contract.py, TASKS.md, IMPLEMENTATION.md, HANDOFF.md
+Checks run, working directory and observed results (C:\Code\clinic-management\backend):
+  - .\.venv\Scripts\python.exe scripts\export_openapi.py -> wrote contracts/openapi.json and frontend/lib/api/generated/types.ts.
+  - .\.venv\Scripts\ruff.exe check app tests migrations scripts -> exit 0, "All checks passed!".
+  - .\.venv\Scripts\mypy.exe app -> exit 0, "Success: no issues found in 17 source files".
+  - TEST_DATABASE_URL=... .\.venv\Scripts\pytest.exe -> exit 0, "16 passed, 1 warning in 2.73s".
+Checks skipped and reason: TypeScript compiler check runs once frontend/ package.json is scaffolded in M0-08.
+Risks, rollback and open decisions: Custom zero-dependency generator keeps M0 reproducible without npm registry pulls; can swap to openapi-typescript in later milestones if desired. Rollback: git revert.
+Next eligible task: M0-08
+```

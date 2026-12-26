@@ -1,0 +1,612 @@
+{
+  "components": {
+    "schemas": {
+      "BranchProjection": {
+        "additionalProperties": false,
+        "properties": {
+          "branchId": {
+            "title": "Branchid",
+            "type": "string"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "orgId": {
+            "title": "Orgid",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "OWNER",
+              "RECEPTION",
+              "DOCTOR"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "orgId",
+          "branchId",
+          "displayName",
+          "role"
+        ],
+        "title": "BranchProjection",
+        "type": "object"
+      },
+      "ContextResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "absoluteExpiresAt": {
+            "format": "date-time",
+            "title": "Absoluteexpiresat",
+            "type": "string"
+          },
+          "accountId": {
+            "title": "Accountid",
+            "type": "string"
+          },
+          "activeBranchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activebranchid"
+          },
+          "activeOrgId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activeorgid"
+          },
+          "availableBranches": {
+            "items": {
+              "$ref": "#/components/schemas/BranchProjection"
+            },
+            "title": "Availablebranches",
+            "type": "array"
+          },
+          "csrfToken": {
+            "title": "Csrftoken",
+            "type": "string"
+          },
+          "idleExpiresAt": {
+            "format": "date-time",
+            "title": "Idleexpiresat",
+            "type": "string"
+          },
+          "mfaStrength": {
+            "enum": [
+              "phishing_resistant",
+              "standard"
+            ],
+            "title": "Mfastrength",
+            "type": "string"
+          },
+          "mfaVerifiedAt": {
+            "format": "date-time",
+            "title": "Mfaverifiedat",
+            "type": "string"
+          },
+          "realm": {
+            "enum": [
+              "platform",
+              "clinic"
+            ],
+            "title": "Realm",
+            "type": "string"
+          },
+          "scopeVersion": {
+            "title": "Scopeversion",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accountId",
+          "realm",
+          "activeOrgId",
+          "activeBranchId",
+          "scopeVersion",
+          "availableBranches",
+          "mfaStrength",
+          "mfaVerifiedAt",
+          "idleExpiresAt",
+          "absoluteExpiresAt",
+          "csrfToken"
+        ],
+        "title": "ContextResponse",
+        "type": "object"
+      },
+      "ContextSelectRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "branchId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Branchid",
+            "type": "string"
+          },
+          "orgId": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Orgid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "orgId",
+          "branchId"
+        ],
+        "title": "ContextSelectRequest",
+        "type": "object"
+      },
+      "DeskShellResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "branchId": {
+            "title": "Branchid",
+            "type": "string"
+          },
+          "orgId": {
+            "title": "Orgid",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "OWNER",
+              "RECEPTION",
+              "DOCTOR"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "sessions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Sessions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "orgId",
+          "branchId",
+          "role",
+          "sessions"
+        ],
+        "title": "DeskShellResponse",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "HealthResponse",
+        "type": "object"
+      },
+      "InvitationIssueRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "branchIds": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Branchids",
+            "type": "array"
+          },
+          "intendedRecipientHint": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Intendedrecipienthint",
+            "type": "string"
+          },
+          "resendOfInvitationId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resendofinvitationid"
+          },
+          "role": {
+            "enum": [
+              "OWNER",
+              "RECEPTION",
+              "DOCTOR"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "branchIds",
+          "intendedRecipientHint"
+        ],
+        "title": "InvitationIssueRequest",
+        "type": "object"
+      },
+      "LogoutResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "loggedOut": {
+            "title": "Loggedout",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "loggedOut"
+        ],
+        "title": "LogoutResponse",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "clinic-management-api",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/auth/callback": {
+      "get": {
+        "operationId": "auth_callback_api_v1_auth_callback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "Code",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "default": "",
+              "title": "State",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Auth Callback",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "auth_logout_api_v1_auth_logout_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogoutResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Auth Logout",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/context": {
+      "get": {
+        "operationId": "get_context_api_v1_context_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Context",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/context/select": {
+      "post": {
+        "operationId": "context_select_api_v1_context_select_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContextSelectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContextResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Context Select",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/desk": {
+      "get": {
+        "operationId": "get_desk_shell_api_v1_organizations__org_id__branches__branch_id__desk_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "title": "Branch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeskShellResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Desk Shell",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/invitations": {
+      "post": {
+        "description": "Guarded owner boundary for invitations (full issuance implemented in M1-01).",
+        "operationId": "issue_invitation_boundary_api_v1_organizations__org_id__branches__branch_id__invitations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "title": "Branch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationIssueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Issue Invitation Boundary",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "health_live_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health Live",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "health_ready_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Database unavailable"
+          }
+        },
+        "summary": "Health Ready",
+        "tags": [
+          "health"
+        ]
+      }
+    }
+  }
+}

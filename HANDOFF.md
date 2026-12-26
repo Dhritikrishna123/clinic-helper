@@ -1,8 +1,8 @@
 # Resume here
 
-**Current state** · Git on `main`. [M0-01](TASKS.md)–[M0-06](TASKS.md) are **DONE**. Migrations `0001_identity_and_tenancy` and `0002_auth_and_audit` are applied and rollback-rehearsed. `ruff`, `mypy --strict` (17 files), and all `14/14` backend tests pass (including `A01`, `A02`, `T09`–`T13`, `T21`).
+**Current state** · Git on `main`. [M0-01](TASKS.md)–[M0-07](TASKS.md) are **DONE**. OpenAPI snapshot (`contracts/openapi.json`) and generated TypeScript types (`frontend/lib/api/generated/types.ts`) are verified drift-free. `ruff`, `mypy --strict`, and all `16/16` backend tests pass.
 
-**Next task** · M0-07 in [TASKS](TASKS.md). Review OpenAPI snapshot (`contracts/openapi.json`) and generate typed TypeScript client. Test error contracts, role projections, and regeneration without drift.
+**Next task** · M0-08 in [TASKS](TASKS.md). Inventory MedNearby primitives (read-only from `C:\Code\med-nearby`), scaffold localized frontend shell displaying authorized branch, and verify scope clearing.
 
 ## Start a session
 
