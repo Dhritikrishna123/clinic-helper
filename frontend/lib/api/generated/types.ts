@@ -13,11 +13,25 @@ export interface AcceptInvitationResponse {
   scopeVersion: number;
 }
 
+export interface AvailabilityResponse {
+  capacity: number;
+  mode: "SLOT" | "TOKEN";
+  remainingCapacity: number;
+  sessionId: string;
+  slotStarts: Array<string>;
+  status: "OPEN" | "PAUSED" | "CLOSED";
+}
+
 export interface BranchProjection {
   branchId: string;
   displayName: string;
   orgId: string;
   role: "OWNER" | "RECEPTION" | "DOCTOR";
+}
+
+export interface BreakInterval {
+  endsAt: string;
+  startsAt: string;
 }
 
 export interface ContextResponse {
@@ -46,10 +60,37 @@ export interface CreateEngagementRequest {
   practitionerId: string;
 }
 
+export interface CreateLeaveRequest {
+  endsAt: string;
+  practitionerId: string;
+  reason: string;
+  startsAt: string;
+}
+
 export interface CreatePractitionerRequest {
   displayName: string;
   registrationAuthority: string;
   registrationNumber: string;
+}
+
+export interface CreateSessionRequest {
+  breaks?: Array<BreakInterval>;
+  capacity: number;
+  endsAt: string;
+  engagementId: string;
+  mode: "SLOT" | "TOKEN";
+  slotMinutes?: number | null;
+  startsAt: string;
+}
+
+export interface CreateTemplateRequest {
+  capacity: number;
+  endTimeLocal: string;
+  engagementId: string;
+  mode: "SLOT" | "TOKEN";
+  slotMinutes?: number | null;
+  startTimeLocal: string;
+  weekday: number;
 }
 
 export interface DeskShellResponse {
@@ -108,6 +149,14 @@ export interface InvitationIssuedResponse {
   token?: string | null;
 }
 
+export interface LeaveResponse {
+  endsAt: string;
+  leaveId: string;
+  pausedSessionIds: Array<string>;
+  practitionerId: string;
+  startsAt: string;
+}
+
 export interface LogoutResponse {
   loggedOut: boolean;
 }
@@ -159,6 +208,36 @@ export interface RevokeMemberResponse {
   revokedBranchIds: Array<string>;
   status: "ACTIVE" | "REVOKED";
   version: number;
+}
+
+export interface SessionResponse {
+  branchId: string;
+  capacity: number;
+  endsAt: string;
+  engagementId: string;
+  mode: "SLOT" | "TOKEN";
+  orgId: string;
+  placeCount: number;
+  serviceDate: string;
+  sessionId: string;
+  slotMinutes: number | null;
+  slotStarts: Array<string>;
+  startsAt: string;
+  status: "OPEN" | "PAUSED" | "CLOSED";
+  timezone: string;
+  version: number;
+}
+
+export interface TemplateResponse {
+  capacity: number;
+  endTimeLocal: string;
+  engagementId: string;
+  mode: "SLOT" | "TOKEN";
+  revision: number;
+  slotMinutes: number | null;
+  startTimeLocal: string;
+  templateId: string;
+  weekday: number;
 }
 
 export interface ValidationError {

@@ -17,7 +17,7 @@ References use [product IDs](PRD.md), [A cases](specs/001-acceptance.md) and [T 
 | M0-09 | DONE | M0-08 | CI definitions and local review. Remote Actions not run. See [M0-R](docs/M0_REMEDIATION.md). |
 | M1-01 | DONE | M0-09 | P01. Implemented `0004_m1_provisioning`, `db_guards` (C02/C06), `idempotency` (F01), operator provisioning, owner invites/resend/accept/revoke, and member revocation with exclusive org last-owner guard. Verified upgrade/downgrade/upgrade, `ruff`, `mypy`, and real PostgreSQL races (`IDN10` & `IDN12`). |
 | M1-02 | DONE | M1-01 | P02. Specified [specs/004-practitioners.md](specs/004-practitioners.md) (`PRC01`–`PRC06`). Implemented `0005_m1_practitioners` and `app/modules/practitioners/`. Verified upgrade/downgrade/upgrade, `ruff`, `mypy`, rejected unverified/suspended/duplicate links, and doctor fee omission (`S03`). |
-| M1-03 | TODO | M1-02 | P02. Specify templates and leave, then implement scheduling guards and generated places. Verify A03–A04 and T14. |
+| M1-03 | DONE | M1-02 | P02. Specified [specs/005-scheduling.md](specs/005-scheduling.md) (`SCH01`–`SCH06`). Implemented `0006_m1_scheduling` (`btree_gist` cross-tenant overlap exclusion, `FORCE RLS`, `session_places`) and `app/modules/scheduling/`. Verified upgrade/downgrade/upgrade, `ruff`, `mypy`, A03 overlap race, A04 breaks/leave, and T14 guards. |
 | M1-04 | TODO | M1-01 | P03. Patient creation, lookup and disambiguation. Verify A05, T09, T13, T16 and T21. |
 | M2-01 | TODO | M1-03, M1-04 | P07. Implement operation receipts, lookup, audit and outbox boundaries. Verify T05–T07. |
 | M2-02 | TODO | M2-01 | P04. Implement slot and token reservations. Verify A06–A09, A15, T01, T03–T05 and T22 against PostgreSQL. |

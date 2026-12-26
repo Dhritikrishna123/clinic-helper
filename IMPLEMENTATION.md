@@ -220,3 +220,21 @@ Checks skipped and reason: None for M1-02.
 Risks, rollback and open decisions: Doctor response excludes feePaise via exclude_none=True. Rollback: git revert + alembic downgrade -1.
 Next eligible task: M1-03
 ```
+
+### M1-03 · Schedule templates, sessions, breaks, leave, and overlap guards
+
+```text
+Task / status / revision: M1-03 / DONE / commit pending
+Requirements and test IDs: P02, D05, D07, C02, I01, I02, S03, S04; A03–A04, T14, SCH01–SCH06
+Files changed: specs/005-scheduling.md, infra/postgres/init-roles.sql, backend/migrations/versions/0006_m1_scheduling.py, backend/app/modules/scheduling/{__init__.py,schemas.py,service.py,routes.py}, backend/app/main.py, contracts/openapi.json, frontend/lib/api/generated/types.ts, backend/tests/security/test_m1_03_scheduling.py, TASKS.md, IMPLEMENTATION.md
+Checks run (C:\Code\clinic-management\backend):
+  - CREATE EXTENSION IF NOT EXISTS btree_gist on clinic-postgres-test -> OK.
+  - alembic upgrade head -> downgrade -1 -> upgrade head (0006_m1_scheduling) -> exit 0.
+  - scripts/export_openapi.py -> regenerated OpenAPI & TS types.
+  - ruff check app tests migrations scripts -> All checks passed.
+  - mypy app -> Success: no issues found in 31 source files.
+  - pytest tests/security/test_m1_03_scheduling.py -> 1 passed in 4.28s (concurrent cross-tenant overlap race, adjacent session, break slot dropping, overnight rejection, leave pause, cross-tenant 404).
+Checks skipped and reason: None for M1-03.
+Risks, rollback and open decisions: btree_gist extension must be enabled by a superuser before 0006_m1_scheduling runs (added to init-roles.sql; verify in CI workflow). Rollback: git revert + alembic downgrade -1.
+Next eligible task: M1-04
+```

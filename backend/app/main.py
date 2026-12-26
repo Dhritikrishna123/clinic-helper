@@ -12,6 +12,7 @@ from app.modules.identity.provisioning_routes import router as provisioning_rout
 from app.modules.identity.routes import router as identity_router
 from app.modules.identity.security import MAX_JSON_PAYLOAD_BYTES
 from app.modules.practitioners.routes import router as practitioners_router
+from app.modules.scheduling.routes import router as scheduling_router
 
 
 class HealthResponse(BaseModel):
@@ -37,6 +38,7 @@ def create_app() -> FastAPI:
     app.include_router(identity_router)
     app.include_router(provisioning_router)
     app.include_router(practitioners_router)
+    app.include_router(scheduling_router)
 
     @app.middleware("http")
     async def request_id_middleware(

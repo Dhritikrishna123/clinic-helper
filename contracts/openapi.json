@@ -59,6 +59,58 @@
         "title": "AcceptInvitationResponse",
         "type": "object"
       },
+      "AvailabilityResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "mode": {
+            "enum": [
+              "SLOT",
+              "TOKEN"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "remainingCapacity": {
+            "title": "Remainingcapacity",
+            "type": "integer"
+          },
+          "sessionId": {
+            "title": "Sessionid",
+            "type": "string"
+          },
+          "slotStarts": {
+            "items": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "title": "Slotstarts",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "PAUSED",
+              "CLOSED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "status",
+          "mode",
+          "capacity",
+          "remainingCapacity",
+          "slotStarts"
+        ],
+        "title": "AvailabilityResponse",
+        "type": "object"
+      },
       "BranchProjection": {
         "additionalProperties": false,
         "properties": {
@@ -91,6 +143,27 @@
           "role"
         ],
         "title": "BranchProjection",
+        "type": "object"
+      },
+      "BreakInterval": {
+        "additionalProperties": false,
+        "properties": {
+          "endsAt": {
+            "format": "date-time",
+            "title": "Endsat",
+            "type": "string"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "title": "Startsat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "startsAt",
+          "endsAt"
+        ],
+        "title": "BreakInterval",
         "type": "object"
       },
       "ContextResponse": {
@@ -250,6 +323,41 @@
         "title": "CreateEngagementRequest",
         "type": "object"
       },
+      "CreateLeaveRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "endsAt": {
+            "format": "date-time",
+            "title": "Endsat",
+            "type": "string"
+          },
+          "practitionerId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Practitionerid",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 256,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "title": "Startsat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "practitionerId",
+          "startsAt",
+          "endsAt",
+          "reason"
+        ],
+        "title": "CreateLeaveRequest",
+        "type": "object"
+      },
       "CreatePractitionerRequest": {
         "additionalProperties": false,
         "properties": {
@@ -278,6 +386,135 @@
           "registrationNumber"
         ],
         "title": "CreatePractitionerRequest",
+        "type": "object"
+      },
+      "CreateSessionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "breaks": {
+            "items": {
+              "$ref": "#/components/schemas/BreakInterval"
+            },
+            "maxItems": 10,
+            "title": "Breaks",
+            "type": "array"
+          },
+          "capacity": {
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "endsAt": {
+            "format": "date-time",
+            "title": "Endsat",
+            "type": "string"
+          },
+          "engagementId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Engagementid",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "SLOT",
+              "TOKEN"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "slotMinutes": {
+            "anyOf": [
+              {
+                "maximum": 240.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slotminutes"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "title": "Startsat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "engagementId",
+          "startsAt",
+          "endsAt",
+          "capacity",
+          "mode"
+        ],
+        "title": "CreateSessionRequest",
+        "type": "object"
+      },
+      "CreateTemplateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "capacity": {
+            "maximum": 500.0,
+            "minimum": 1.0,
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "endTimeLocal": {
+            "pattern": "^\\d{2}:\\d{2}$",
+            "title": "Endtimelocal",
+            "type": "string"
+          },
+          "engagementId": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Engagementid",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "SLOT",
+              "TOKEN"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "slotMinutes": {
+            "anyOf": [
+              {
+                "maximum": 240.0,
+                "minimum": 5.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slotminutes"
+          },
+          "startTimeLocal": {
+            "pattern": "^\\d{2}:\\d{2}$",
+            "title": "Starttimelocal",
+            "type": "string"
+          },
+          "weekday": {
+            "maximum": 6.0,
+            "minimum": 0.0,
+            "title": "Weekday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "engagementId",
+          "weekday",
+          "startTimeLocal",
+          "endTimeLocal",
+          "mode",
+          "capacity"
+        ],
+        "title": "CreateTemplateRequest",
         "type": "object"
       },
       "DeskShellResponse": {
@@ -562,6 +799,45 @@
         "title": "InvitationIssuedResponse",
         "type": "object"
       },
+      "LeaveResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "endsAt": {
+            "format": "date-time",
+            "title": "Endsat",
+            "type": "string"
+          },
+          "leaveId": {
+            "title": "Leaveid",
+            "type": "string"
+          },
+          "pausedSessionIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pausedsessionids",
+            "type": "array"
+          },
+          "practitionerId": {
+            "title": "Practitionerid",
+            "type": "string"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "title": "Startsat",
+            "type": "string"
+          }
+        },
+        "required": [
+          "leaveId",
+          "practitionerId",
+          "startsAt",
+          "endsAt",
+          "pausedSessionIds"
+        ],
+        "title": "LeaveResponse",
+        "type": "object"
+      },
       "LogoutResponse": {
         "additionalProperties": false,
         "properties": {
@@ -814,6 +1090,177 @@
           "revokedBranchIds"
         ],
         "title": "RevokeMemberResponse",
+        "type": "object"
+      },
+      "SessionResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "branchId": {
+            "title": "Branchid",
+            "type": "string"
+          },
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "endsAt": {
+            "format": "date-time",
+            "title": "Endsat",
+            "type": "string"
+          },
+          "engagementId": {
+            "title": "Engagementid",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "SLOT",
+              "TOKEN"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "orgId": {
+            "title": "Orgid",
+            "type": "string"
+          },
+          "placeCount": {
+            "title": "Placecount",
+            "type": "integer"
+          },
+          "serviceDate": {
+            "title": "Servicedate",
+            "type": "string"
+          },
+          "sessionId": {
+            "title": "Sessionid",
+            "type": "string"
+          },
+          "slotMinutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slotminutes"
+          },
+          "slotStarts": {
+            "items": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "title": "Slotstarts",
+            "type": "array"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "title": "Startsat",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "PAUSED",
+              "CLOSED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sessionId",
+          "orgId",
+          "branchId",
+          "engagementId",
+          "serviceDate",
+          "timezone",
+          "startsAt",
+          "endsAt",
+          "mode",
+          "capacity",
+          "slotMinutes",
+          "status",
+          "placeCount",
+          "slotStarts",
+          "version"
+        ],
+        "title": "SessionResponse",
+        "type": "object"
+      },
+      "TemplateResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "endTimeLocal": {
+            "title": "Endtimelocal",
+            "type": "string"
+          },
+          "engagementId": {
+            "title": "Engagementid",
+            "type": "string"
+          },
+          "mode": {
+            "enum": [
+              "SLOT",
+              "TOKEN"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "slotMinutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slotminutes"
+          },
+          "startTimeLocal": {
+            "title": "Starttimelocal",
+            "type": "string"
+          },
+          "templateId": {
+            "title": "Templateid",
+            "type": "string"
+          },
+          "weekday": {
+            "title": "Weekday",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "templateId",
+          "engagementId",
+          "weekday",
+          "startTimeLocal",
+          "endTimeLocal",
+          "mode",
+          "capacity",
+          "slotMinutes",
+          "revision"
+        ],
+        "title": "TemplateResponse",
         "type": "object"
       },
       "ValidationError": {
@@ -1405,6 +1852,67 @@
         ]
       }
     },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/leave": {
+      "post": {
+        "operationId": "post_record_leave_api_v1_organizations__org_id__branches__branch_id__leave_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "title": "Branch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLeaveRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Record Leave",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
     "/api/v1/organizations/{org_id}/branches/{branch_id}/members/{membership_id}/revoke": {
       "post": {
         "operationId": "post_revoke_member_api_v1_organizations__org_id__branches__branch_id__members__membership_id__revoke_post",
@@ -1533,6 +2041,188 @@
         "summary": "Post Create Practitioner",
         "tags": [
           "practitioners"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/sessions": {
+      "post": {
+        "operationId": "post_create_session_api_v1_organizations__org_id__branches__branch_id__sessions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "title": "Branch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSessionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Create Session",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/sessions/{session_id}/availability": {
+      "get": {
+        "operationId": "get_availability_api_v1_organizations__org_id__branches__branch_id__sessions__session_id__availability_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "title": "Branch Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvailabilityResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Availability",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/templates": {
+      "post": {
+        "operationId": "post_create_template_api_v1_organizations__org_id__branches__branch_id__templates_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "title": "Branch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTemplateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TemplateResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Create Template",
+        "tags": [
+          "scheduling"
         ]
       }
     },
