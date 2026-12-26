@@ -1,8 +1,8 @@
 # Resume here
 
-**Current state** · Git on `main`. [M0-01](TASKS.md), [M0-02](TASKS.md), and [M0-03](TASKS.md) are **DONE**. Backend scaffold (`backend/`), isolated local PostgreSQL `16.6-alpine` (`infra/compose.yml` `clinic-postgres-test` running on `127.0.0.1:5433`), restricted roles (`clinic_app`, `clinic_migrator`, `clinic_worker` with `rolsuper=f, rolbypassrls=f`), `ruff`, `mypy --strict`, and `pytest` (`4 passed`) are verified.
+**Current state** · Git on `main`. [M0-01](TASKS.md)–[M0-04](TASKS.md) are **DONE** (`M0-04` is a test-only task). Baseline tests pass (`4/4`); `6/6` security tests in `backend/tests/security/test_identity_isolation_m0_04.py` fail **as intended** pending **M0-05** (`T10` RLS tables) and **M0-06** (`A01`, `A02`, `T09`, `T11`, `T12` auth/context routes).
 
-**Next task** · M0-04 in [TASKS](TASKS.md). Add access fixtures and failing tests for two organizations, two branches, and invalid sessions. Record intended failures for `A01`, `A02`, and `T09`–`T12`.
+**Next task** · M0-05 in [TASKS](TASKS.md). Initial identity and tenancy migrations, runtime role grants, and `FORCE ROW LEVEL SECURITY` isolation policies. Verify fresh upgrade, rollback rehearsal, and `test_t10_rls_enabled_and_forced_on_identity_and_tenancy_tables`.
 
 ## Start a session
 

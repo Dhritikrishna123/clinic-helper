@@ -74,3 +74,25 @@ Checks skipped and reason: None for M0-03.
 Risks, rollback and open decisions: Docker Desktop binary is located at %LOCALAPPDATA%\Programs\DockerDesktop\resources\bin (ensure it is in PATH for new shells). local_dev_only passwords in infra/ and .env.example are strictly for disposable local containers. Rollback: git revert.
 Next eligible task: M0-04
 ```
+
+### M0-04 · Access fixtures and intended-failing security tests
+
+```text
+Task / status / revision: M0-04 / DONE (test-only task; 6 intended failures awaiting M0-05/M0-06) / commit pending
+Requirements and test IDs: P01, P07, S01–S04; A01, A02, T09–T12; IDN01, IDN02, IDN05, IDN07, IDN14–IDN17, IDN20
+Files changed: backend/pyproject.toml, backend/tests/fixtures/{__init__.py,identity.py}, backend/tests/security/test_identity_isolation_m0_04.py, TASKS.md, IMPLEMENTATION.md, HANDOFF.md
+Checks run, working directory and observed results (C:\Code\clinic-management\backend):
+  - .\.venv\Scripts\ruff.exe check app tests -> exit 0, "All checks passed!".
+  - .\.venv\Scripts\mypy.exe app -> exit 0, "Success: no issues found in 8 source files".
+  - TEST_DATABASE_URL=... .\.venv\Scripts\pytest.exe -m "not security" -> exit 0, "4 passed, 6 deselected".
+  - TEST_DATABASE_URL=... .\.venv\Scripts\pytest.exe -m security -> exit 1, "6 failed, 4 deselected" (all intended):
+      * test_a01_forged_branch_and_org_rejected_with_envelope: missing Cache-Control: no-store & error envelope (follow-up: M0-06)
+      * test_a02_realm_isolation_and_no_role_union: 404 != 403 (follow-up: M0-06)
+      * test_t09_cross_tenant_invite_denied_without_existence_leak: missing Cache-Control: no-store & error envelope (follow-up: M0-06)
+      * test_t10_rls_enabled_and_forced_on_identity_and_tenancy_tables: missing tables [branch_grants, invitations, memberships] (follow-up: M0-05)
+      * test_t11_invalid_session_rejected_with_auth_required_envelope: 404 != 401 (follow-up: M0-06)
+      * test_t12_invalid_oidc_callback_rejected_with_envelope: 404 != 401 (follow-up: M0-06)
+Checks skipped and reason: None.
+Risks, rollback and open decisions: Do not mark M0-05/M0-06 complete while these tests are red. No feature code added. Rollback: git revert.
+Next eligible task: M0-05
+```
