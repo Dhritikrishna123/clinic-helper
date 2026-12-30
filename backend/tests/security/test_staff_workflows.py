@@ -1,5 +1,6 @@
 """M3-03 W01-W02 staff workflows, linked doctor boundaries and role isolation (019, P05)."""
 
+import re
 from datetime import datetime, time, timedelta
 from time import sleep
 from uuid import UUID, uuid4
@@ -235,8 +236,28 @@ def cleanup_practitioner_session(d: Desk, prac_id: UUID, eng_id: UUID, sess_id: 
 def assert_no_leak(resp: httpx.Response, *canaries: str) -> None:
     assert resp.headers.get("cache-control") == "no-store"
     lowered = resp.text.lower()
+    # Short fee and phone markers can occur by chance inside random UUIDs.
+    # Always check protected identifiers and complete phone numbers against the raw body.
+    without_ids = re.sub(
+        r'(?<=:)\s*"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}"', '""', lowered
+    )
     for canary in canaries:
-        assert canary.lower() not in lowered
+        body = without_ids if canary in {"fee", "50000", "1101", "2202", "3303"} else lowered
+        assert canary.lower() not in body
+
+
+def test_queue_privacy_markers_in_random_ids() -> None:
+    uid = "fee01101-2202-4333-8303-500000000000"
+    headers = {"cache-control": "no-store"}
+    response = httpx.Response(200, json={"sessionId": uid}, headers=headers)
+    assert_no_leak(response, "fee", "1101", "50000")
+    with pytest.raises(AssertionError):
+        assert_no_leak(response, uid)
+    for key, value, marker in [
+        ("feePaise", 1, "fee"), ("amount", 50000, "50000"), ("note", "***1101", "1101")
+    ]:
+        with pytest.raises(AssertionError):
+            assert_no_leak(httpx.Response(200, json={key: value}, headers=headers), marker)
 
 
 def test_w01_w02_a10_a13_integrated_reception_and_linked_doctor_workflow(desk: Desk) -> None:
