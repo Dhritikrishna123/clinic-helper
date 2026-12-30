@@ -15,7 +15,7 @@ Example pilot day: a visiting physician has 20 tokens between 17:00 and 20:00. S
 | P03 | Reception finds or creates a patient, including family members sharing one phone. | A05 |
 | P04 | Reception books phone and walk-in visits against one availability pool. | A06–A09 |
 | P05 | Desk manages arrivals, delays, cancellation, rescheduling and no-shows. Doctor calls and completes visits. | A10–A13 |
-| P06 | Reception records desk collection. Owner sees branch and doctor totals for a local day. | A14 |
+| P06 | [Configurable manual payments](specs/020-payment-policy.md), owner-controlled refunds and optional doctor splits. Owner sees branch and doctor totals for a local day. | A14, A17 |
 | P07 | Staff actions are attributable, restricted by location and recoverable after retries. | A01, A02, A08, A15 |
 | P08 | All enabled channels share capacity. Bound lock waits, protect tenant data, recover unknown outcomes and detect failures. | [T01–T28 by release](docs/TEST_STRATEGY.md) |
 

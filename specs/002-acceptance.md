@@ -1,5 +1,8 @@
 # 002 · Identity and provisioning acceptance cases
 
+[M1 remediation and staff workflows](007-m1-remediation.md) take precedence where earlier M1 requirements conflict.
+
+
 Status: Specified, **unexecuted** (documentation baseline 0.3). No application code or tests exist yet.
 Applies to: [specs/002-identity.md](002-identity.md), P01, P07, P08, [S01–S04](../docs/SECURITY.md).
 Cross-references: [A01–A02](001-acceptance.md) and [T09–T13, T21](../docs/TEST_STRATEGY.md).

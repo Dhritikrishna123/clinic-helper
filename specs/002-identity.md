@@ -1,5 +1,8 @@
 # 002 · Identity, sessions, and provisioning
 
+[M1 remediation and staff workflows](007-m1-remediation.md) take precedence where earlier M1 requirements conflict.
+
+
 Status: Proposal / specification baseline 0.3 (documentation only — no runtime code, migrations, or OIDC provider registration exist yet).
 Requirements: P01, P07, P08. Security contracts: [S01–S04](../docs/SECURITY.md). Concurrency & recovery: [C02](../docs/CONCURRENCY.md), [F01–F02](../docs/FAILURE_RECOVERY.md), [I01](../docs/DATA_INTEGRITY.md), [O01](../docs/OBSERVABILITY.md).
 Acceptance cases: [specs/002-acceptance.md](002-acceptance.md) (IDN01–IDN22).
@@ -45,6 +48,8 @@ All actors use individual accounts authenticated through the configured OIDC pro
 - Never accept `X-Organization-Id`, `X-Branch-Id`, `X-Role`, or client-supplied `accountId` as authorization inputs.
 
 ## 3. Session lifecycle, OIDC callback, and tenant selection
+
+See [local login options](009-login.md) for D22 local method selection and proof.
 
 ### 3.1 OIDC login & callback verification (protocol flow)
 
@@ -212,3 +217,5 @@ All eight questions below are recorded as **Working** decisions in [docs/DECISIO
 | 6 | Provider outage & recovery | Outage blocks new login/step-up; failed MFA recovery routes to two-person operator/owner verification (no phone-only reset or local password fallback). | D19 |
 | 7 | Local dev & CI testing | Deterministic RS256 mock OIDC issuer in test harness (no external network access). | D19 |
 | 8 | Cookie & domain topology | Single same-site origin proxy (`/api/v1/*` → FastAPI) for `__Host-` cookies, `SameSite=Lax`, no wildcard CORS. | D19 |
+
+Revision 023. See [reception follow-up](../specs/023-reception-followup.md) for R1–R5. Explicit staff activity can renew idle time without treating polling as activity. Branch visit history and desk receipts use existing role boundaries.

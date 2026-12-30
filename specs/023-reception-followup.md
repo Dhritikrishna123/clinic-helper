@@ -1,0 +1,17 @@
+# Before M5 · Reception follow-up
+
+These acceptance cases extend 022, IDN18, W01, A14 and A16. Synthetic trials only. No new grants, migrations, automatic money movement or confirmation bypass.
+
+R1. A trusted foreground key press or pointer action may refresh the current session via POST /api/v1/context/activity at most once per minute per tab. Never send keystrokes or patient data. Check origin, current cookie, CSRF, live access, scope and server deadlines before a conditional update of only that session. Never extend the eight-hour absolute deadline or fresh MFA. Keep the 15-minute idle timeout and two-minute shared desk lock. Do not count polls, reloads, hidden tabs, untrusted events or timers. No queued retries. Fail closed on rejected authentication. Verify active versus expired, revoked, wrong scope, missing CSRF, poll and absolute-cap cases.
+
+R2. Reception and owners may open a patient's recent branch visits from search, including cancellations and replacements. Audit access, use a bounded read, never expose clinical notes, cross-branch results or other patients sharing a phone. Reject doctors, wrong scope and missing CSRF. No patient details in URLs or storage. Show empty and unavailable states. Verify using PostgreSQL and Chrome.
+
+R3. Offer check-in from a confirmed walk-in, retaining explicit arrival confirmation. Label future queues Appointments and make collection actionable. Keep action reviews near the trigger, preserve focus, distinguish an empty queue from successful cancellation and provide a route back from payment to the correct date and queue. Offer the current eligible slot session first when moving a visit. Never auto-confirm a time, fee, payment or cancellation. Test keyboard, replay, conflict and cancellation.
+
+R4. Show payment counts with active filter and a clearly scoped cash figure from visible authorized records, not an owner ledger. Show receipt details, a readable short reference alongside the canonical identifier and print only the chosen record. This is a payment acknowledgement, not an invoice. Explain refund requests and external handover before starting. Keep payment recovery, separation of duties and print privacy. Check print isolation and synthetic receipts.
+
+R5. Keep familiar labels, 44px actions and responsive layouts. Avoid control movement on phone reuse. Run the existing regression suites plus a fresh screenshot-only trial against isolated seeded PostgreSQL and local Keycloak. Verify committed state and list gaps. A trial is not human sign-off.
+
+R6. Blind trial follow-up. Keep the full booking identifier behind a disclosure when a compact label exists. A short label is for display only and must never authorize lookup or posting. Use Appointments consistently for future dates. Keep the same scheduling and arrival permissions. Do not infer phone versus walk-in from the date. For future dates with no one waiting or in consultation, keep live queue controls out of the way. Include the doctor in arrival review.
+
+History and desk payments show the original receipt amount, method, service date, recorded time in IST and refund status where applicable. Only owners and reception in the active branch may access this data. POST patients/visits accepts patientId in JSON. Payment listings add collectedAt and serviceDay. No changes to posting, totals, taxation or eligibility. Print one receipt from either screen using plain text only, without notes or other patients. Verify receipt isolation, compact history and short ID disclosures.

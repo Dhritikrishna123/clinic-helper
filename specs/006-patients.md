@@ -1,5 +1,8 @@
 # 006 · Local patient registration, lookup, and disambiguation
 
+[M1 remediation and staff workflows](007-m1-remediation.md) take precedence where earlier M1 requirements conflict.
+
+
 Status: M1-04 specification (P03, P07; D05, I01, S03, S04, S05, O01).
 Cross-ref: [A05](001-acceptance.md), [T09, T13, T16, T21](../docs/TEST_STRATEGY.md).
 

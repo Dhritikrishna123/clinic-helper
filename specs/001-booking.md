@@ -35,7 +35,7 @@ Rescheduling requires the same patient, organization and branch. Lock both sessi
 
 ## S4 · Desk fees and reporting
 
-Record one full payment in integer paise for a confirmed, checked-in, active or completed visit. Record method CASH or UPI, collector and time. Record UPI only after staff verifies receipt externally. Zero fee needs no payment. Collection creates a unique internal acknowledgement. No tax invoice or gateway processing. A paid move, cancellation or no-show requires an owner-recorded full reversal first, with reason and external refund confirmation where applicable. Preserve original entries and prevent a second reversal.
+Apply [020](020-payment-policy.md) and [021](021-finance-api.md) for M4 policy, posting and allocation details. Record one full payment in integer paise for a confirmed, checked-in, active or completed visit. Record method CASH or UPI, collector and time. Record UPI only after staff verifies receipt externally. Zero fee needs no payment. Collection creates a unique internal acknowledgement. No tax invoice or gateway processing. A paid move, cancellation or no-show requires an owner-recorded full reversal first, with reason and external refund confirmation where applicable. Preserve original entries and prevent a second reversal.
 
 Report visits by session local date, branch, practitioner and status. Exclude replaced visits from completed totals. Show booked fee, outstanding completed fees and net collections separately. Net collections use payment and reversal posting dates, even across midnight. No patient names in aggregate reports.
 

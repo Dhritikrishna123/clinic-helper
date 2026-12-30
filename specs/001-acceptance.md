@@ -20,3 +20,7 @@ All cases are specified and unexecuted. Use synthetic organizations East and Wes
 | A14 | Record 50000 paise twice under separate keys. Attempt paid cancellation. Reverse next local day, retry reversal and cancel. | One collection, cancellation blocked until reversal, one reversal. Net daily entries +50000 and −50000. |
 | A15 | Inject failure between visit write and audit insertion. Inspect logs, reload desk and retry. | No partial visit, audit or event. Retry succeeds once. Logs contain no phone, name or request body. |
 | A16 | Run booking by keyboard and mobile, lose connection during commit and restore it. | Accessible states and focus as specified in design. Reconciliation never creates a duplicate. |
+
+## A17 · Configurable desk payments
+
+Apply the policy, role, refund and allocation cases in [020 P4](020-payment-policy.md). Existing bookings keep their terms and all posting totals reconcile.

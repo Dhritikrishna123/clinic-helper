@@ -1,0 +1,23 @@
+# M2-01 · P07 durable command outcomes
+
+Use F01–02, O01, I01 and C01–06. Start with patient.create, the existing desk mutation. Permit only explicit operation projections. Future booking operations require their own projection and authorization before exposure. Never provide a raw receipt browser.
+
+- T05a. Commit one opaque outbox event, audit and receipt with the patient. Inject failures after each write. Roll back completely. A retry produces one effect. No delivery in the pilot. Scope the event by org and branch, enforce immutable aggregate/version/type uniqueness and disallow runtime updates and deletes.
+- T06a. Under live owner or reception authorization and matching active branch, POST operations/lookup with operation and key, same origin and CSRF. Return original status and patientId only, no-store. Missing or hidden results return 404. A different body reusing the same key returns 422. A concurrent original transaction yields IN_PROGRESS immediately. Expiry returns KEY_EXPIRED. Never cache denials or transient errors.
+- T07a. Lose the response after commit. The desk checks the original intent, keeps data in memory only, and replays only that exact command with the same key after positive lookup. On uncertain or expired outcomes keep an explicit reconciliation warning. A missing receipt does not mean failure. After a second check returns 404, a deliberate retry of unchanged details within 24 hours may send the identical intent and key. Never retry an expired key. No automatic new command. On access loss discard private state. Use the current form, status region and keyboard controls.
+- T03a. Acquire account then login then entitlement before grants and operation lock. Confirm rollback before retry. Never infer an abort from a connection failure. Apply the same order to patient writes and lookup.
+
+## M2-02 and M2-03 review notes
+
+The existing availability read reports generated places and ignores claims. Change it together with reservation writes. The current lock wrapper limits individual statements but needs a total deadline test including pool contention. Public expiring holds are disabled per C04. A desk selection is never a hold. Revalidate after waits in C05 order. Never change doctor, slot, patient or quote implicitly. A09 and T22 require cancellation and claim identity checks before sign-off. M3 queue actions remain separate.
+
+
+## Review checklist for appointment integration
+
+1. At confirmation validate live actor, branch, session and membership epoch. Only then read a scoped receipt. Add separate, allowlisted appointment success and rejection projections. Re-read current status independently from the command outcome.
+2. Discover the verified practitioner and engagement from the scoped session. Order security, operation, practitioner, engagement, patient, dated session, inventory, claim and visit guards as in C02. Check scope and expiry again after waits. Use the same practitioner guard for leave, generation and booking. A leave that won first must block the booking.
+3. On the primary, re-read the protected session, select one database decision instant and validate fee and duplicate before place and capacity. A specific occupied slot returns SLOT_TAKEN even if the ceiling also binds. A free slot above the ceiling returns SESSION_FULL. Elapsed slots cannot be selected. A losing transaction never allocates a serial.
+4. Generate availability from current claims and the remaining ceiling together, including the day overview. Release only by current claim ID. Completed and absent visits consume capacity. Serial allocation never derives from remaining capacity. Test stale cancellation after a replacement booking.
+5. Confirm domain rejections only after rolling back tentative inserts. Reuse the key for transport uncertainty. Explicitly reconfirm changed terms with a new key. Repeat a race with 100 independent writers, then verify row and event cardinality on the primary. Check duplicate patient, same key and distinct key paths separately.
+6. Measure pool exhaustion, lock wait, query, attempt and total command time separately. The isolated cycle check may terminate with 55P03 before PostgreSQL selects a 40P01 victim. Neither proves the full T03/T04 budget. No business conflict is a database retry.
+7. Keep the existing desk panels and keyboard-accessible patient picker. Show the selected patient, branch, doctor, date, time or token mode and fee before committing. Restore focus to the changed selection and announce conflicts in the existing status region. Re-fetch availability without selecting a replacement automatically.

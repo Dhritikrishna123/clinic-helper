@@ -1,5 +1,8 @@
 # 005 · Schedule templates, sessions, breaks, leave, and places
 
+[M1 remediation and staff workflows](007-m1-remediation.md) take precedence where earlier M1 requirements conflict.
+
+
 Status: M1-03 specification (P02, P07, P08; D05, D07, C02, I01, I02, S03, S04).
 Cross-ref: [A03–A04](001-acceptance.md), [T14](../docs/TEST_STRATEGY.md).
 

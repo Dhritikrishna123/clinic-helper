@@ -1,5 +1,8 @@
 # 004 · Practitioner verification and branch engagements
 
+[M1 remediation and staff workflows](007-m1-remediation.md) take precedence where earlier M1 requirements conflict.
+
+
 Status: M1-02 specification (P02, P07; D05, S01, S03, S04, I01). Cross-ref: [A03](001-acceptance.md).
 
 ## Boundaries and exclusions
