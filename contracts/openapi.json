@@ -59,12 +59,127 @@
         "title": "AcceptInvitationResponse",
         "type": "object"
       },
+      "Account": {
+        "additionalProperties": false,
+        "properties": {
+          "applications": {
+            "items": {
+              "$ref": "#/components/schemas/app__modules__identity__workspaces__Entry"
+            },
+            "title": "Applications",
+            "type": "array"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/Login"
+            },
+            "title": "Sessions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sessions",
+          "applications"
+        ],
+        "title": "Account",
+        "type": "object"
+      },
+      "Activity": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "time": {
+            "format": "date-time",
+            "title": "Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "time",
+          "actor",
+          "action",
+          "outcome"
+        ],
+        "title": "Activity",
+        "type": "object"
+      },
+      "Application": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "maxLength": 120,
+            "minLength": 2,
+            "pattern": "\\S",
+            "title": "Detail",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "CLINIC",
+              "DOCTOR"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 2,
+            "pattern": "\\S",
+            "title": "Name",
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "detail",
+          "reference"
+        ],
+        "title": "Application",
+        "type": "object"
+      },
       "AvailabilityResponse": {
         "additionalProperties": false,
         "properties": {
           "capacity": {
             "title": "Capacity",
             "type": "integer"
+          },
+          "feePaise": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feepaise"
           },
           "mode": {
             "enum": [
@@ -111,6 +226,29 @@
         "title": "AvailabilityResponse",
         "type": "object"
       },
+      "BranchInput": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "pattern": "^[A-Za-z0-9_-]{1,24}$",
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 2,
+            "pattern": "\\S",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "BranchInput",
+        "type": "object"
+      },
       "BranchProjection": {
         "additionalProperties": false,
         "properties": {
@@ -145,6 +283,31 @@
         "title": "BranchProjection",
         "type": "object"
       },
+      "BranchTeam": {
+        "additionalProperties": false,
+        "properties": {
+          "invitations": {
+            "items": {
+              "$ref": "#/components/schemas/InvitationSummary"
+            },
+            "title": "Invitations",
+            "type": "array"
+          },
+          "members": {
+            "items": {
+              "$ref": "#/components/schemas/MemberSummary"
+            },
+            "title": "Members",
+            "type": "array"
+          }
+        },
+        "required": [
+          "members",
+          "invitations"
+        ],
+        "title": "BranchTeam",
+        "type": "object"
+      },
       "BreakInterval": {
         "additionalProperties": false,
         "properties": {
@@ -164,6 +327,163 @@
           "endsAt"
         ],
         "title": "BreakInterval",
+        "type": "object"
+      },
+      "Cancel": {
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "minimum": 1.0,
+            "title": "Expectedversion",
+            "type": "integer"
+          },
+          "reason": {
+            "enum": [
+              "PATIENT_REQUEST",
+              "CLINIC_CLOSURE",
+              "DUPLICATE",
+              "OTHER",
+              "LEFT_BEFORE_CALL"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "targetStatus": {
+            "const": "CANCELLED",
+            "title": "Targetstatus",
+            "type": "string"
+          }
+        },
+        "required": [
+          "targetStatus",
+          "expectedVersion",
+          "reason"
+        ],
+        "title": "Cancel",
+        "type": "object"
+      },
+      "ChangeSession": {
+        "additionalProperties": false,
+        "properties": {
+          "expectedVersion": {
+            "minimum": 1.0,
+            "title": "Expectedversion",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "OPEN",
+              "PAUSED",
+              "CLOSED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "status"
+        ],
+        "title": "ChangeSession",
+        "type": "object"
+      },
+      "Command": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "COLLECT",
+              "REQUEST",
+              "APPROVE",
+              "REJECT",
+              "CLAIM",
+              "REVERSE",
+              "UNCERTAIN",
+              "RESUME"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "amountPaise": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 2147483647.0,
+            "title": "Amountpaise",
+            "type": "integer"
+          },
+          "appointmentVersion": {
+            "minimum": 1.0,
+            "title": "Appointmentversion",
+            "type": "integer"
+          },
+          "claimId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimid"
+          },
+          "expectedVersion": {
+            "minimum": 0.0,
+            "title": "Expectedversion",
+            "type": "integer"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "enum": [
+                  "CASH",
+                  "UPI"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9-]{6,64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "verified": {
+            "default": false,
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "action",
+          "expectedVersion",
+          "appointmentVersion",
+          "amountPaise"
+        ],
+        "title": "Command",
         "type": "object"
       },
       "ContextResponse": {
@@ -229,6 +549,13 @@
             "title": "Mfaverifiedat",
             "type": "string"
           },
+          "platformCapabilities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Platformcapabilities",
+            "type": "array"
+          },
           "realm": {
             "enum": [
               "platform",
@@ -236,6 +563,17 @@
             ],
             "title": "Realm",
             "type": "string"
+          },
+          "recentBranchId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recentbranchid"
           },
           "scopeVersion": {
             "title": "Scopeversion",
@@ -516,7 +854,7 @@
             "type": "integer"
           },
           "endTimeLocal": {
-            "pattern": "^\\d{2}:\\d{2}$",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
             "title": "Endtimelocal",
             "type": "string"
           },
@@ -548,7 +886,7 @@
             "title": "Slotminutes"
           },
           "startTimeLocal": {
-            "pattern": "^\\d{2}:\\d{2}$",
+            "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
             "title": "Starttimelocal",
             "type": "string"
           },
@@ -568,6 +906,62 @@
           "capacity"
         ],
         "title": "CreateTemplateRequest",
+        "type": "object"
+      },
+      "DeskSession": {
+        "additionalProperties": false,
+        "properties": {
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "delayMinutes": {
+            "title": "Delayminutes",
+            "type": "integer"
+          },
+          "endsAt": {
+            "format": "date-time",
+            "title": "Endsat",
+            "type": "string"
+          },
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "practitioner": {
+            "title": "Practitioner",
+            "type": "string"
+          },
+          "remainingCapacity": {
+            "title": "Remainingcapacity",
+            "type": "integer"
+          },
+          "sessionId": {
+            "title": "Sessionid",
+            "type": "string"
+          },
+          "startsAt": {
+            "format": "date-time",
+            "title": "Startsat",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sessionId",
+          "practitioner",
+          "startsAt",
+          "endsAt",
+          "mode",
+          "capacity",
+          "remainingCapacity",
+          "delayMinutes",
+          "status"
+        ],
+        "title": "DeskSession",
         "type": "object"
       },
       "DeskShellResponse": {
@@ -592,8 +986,7 @@
           },
           "sessions": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/DeskSession"
             },
             "title": "Sessions",
             "type": "array"
@@ -689,6 +1082,44 @@
           }
         },
         "title": "EntitlementsInput",
+        "type": "object"
+      },
+      "GenerateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "fromDate": {
+            "format": "date",
+            "title": "Fromdate",
+            "type": "string"
+          },
+          "throughDate": {
+            "format": "date",
+            "title": "Throughdate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fromDate",
+          "throughDate"
+        ],
+        "title": "GenerateRequest",
+        "type": "object"
+      },
+      "GeneratedSessions": {
+        "additionalProperties": false,
+        "properties": {
+          "sessionIds": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sessionids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sessionIds"
+        ],
+        "title": "GeneratedSessions",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -852,6 +1283,76 @@
         "title": "InvitationIssuedResponse",
         "type": "object"
       },
+      "InvitationSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "title": "Expiresat",
+            "type": "string"
+          },
+          "invitationId": {
+            "title": "Invitationid",
+            "type": "string"
+          },
+          "recipient": {
+            "title": "Recipient",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "OWNER",
+              "RECEPTION",
+              "DOCTOR"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "invitationId",
+          "recipient",
+          "role",
+          "expiresAt"
+        ],
+        "title": "InvitationSummary",
+        "type": "object"
+      },
+      "Item": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "version",
+          "detail"
+        ],
+        "title": "Item",
+        "type": "object"
+      },
       "LeaveResponse": {
         "additionalProperties": false,
         "properties": {
@@ -891,6 +1392,42 @@
         "title": "LeaveResponse",
         "type": "object"
       },
+      "Login": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "format": "date-time",
+            "title": "Active",
+            "type": "string"
+          },
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "started": {
+            "format": "date-time",
+            "title": "Started",
+            "type": "string"
+          },
+          "strength": {
+            "title": "Strength",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "current",
+          "started",
+          "active",
+          "strength"
+        ],
+        "title": "Login",
+        "type": "object"
+      },
       "LogoutResponse": {
         "additionalProperties": false,
         "properties": {
@@ -903,6 +1440,201 @@
           "loggedOut"
         ],
         "title": "LogoutResponse",
+        "type": "object"
+      },
+      "Lookup": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "maxLength": 128,
+            "minLength": 16,
+            "title": "Key",
+            "type": "string"
+          },
+          "operation": {
+            "enum": [
+              "patient.create",
+              "appointment.create",
+              "appointment.cancel",
+              "appointment.move"
+            ],
+            "title": "Operation",
+            "type": "string"
+          }
+        },
+        "required": [
+          "operation",
+          "key"
+        ],
+        "title": "Lookup",
+        "type": "object"
+      },
+      "MemberSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "accountId": {
+            "title": "Accountid",
+            "type": "string"
+          },
+          "membershipId": {
+            "title": "Membershipid",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "OWNER",
+              "RECEPTION",
+              "DOCTOR"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "membershipId",
+          "accountId",
+          "role",
+          "version"
+        ],
+        "title": "MemberSummary",
+        "type": "object"
+      },
+      "Move": {
+        "additionalProperties": false,
+        "properties": {
+          "expectedFeePaise": {
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Expectedfeepaise",
+            "type": "integer"
+          },
+          "expectedVersion": {
+            "minimum": 1.0,
+            "title": "Expectedversion",
+            "type": "integer"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          },
+          "slotStart": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slotstart"
+          }
+        },
+        "required": [
+          "sessionId",
+          "expectedVersion",
+          "expectedFeePaise"
+        ],
+        "title": "Move",
+        "type": "object"
+      },
+      "MoveResult": {
+        "additionalProperties": false,
+        "properties": {
+          "appointmentId": {
+            "format": "uuid",
+            "title": "Appointmentid",
+            "type": "string"
+          },
+          "feePaise": {
+            "title": "Feepaise",
+            "type": "integer"
+          },
+          "previousAppointmentId": {
+            "format": "uuid",
+            "title": "Previousappointmentid",
+            "type": "string"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          },
+          "slotStart": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slotstart"
+          },
+          "status": {
+            "enum": [
+              "CONFIRMED",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tokenNumber": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokennumber"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "appointmentId",
+          "sessionId",
+          "status",
+          "version",
+          "feePaise",
+          "previousAppointmentId"
+        ],
+        "title": "MoveResult",
+        "type": "object"
+      },
+      "Outcome": {
+        "additionalProperties": false,
+        "properties": {
+          "redeemUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redeemurl"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "Outcome",
         "type": "object"
       },
       "PatientCandidate": {
@@ -1021,6 +1753,18 @@
       "PatientSearchRequest": {
         "additionalProperties": false,
         "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
           "query": {
             "maxLength": 120,
             "minLength": 2,
@@ -1044,6 +1788,17 @@
             "title": "Candidates",
             "type": "array"
           },
+          "nextCursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nextcursor"
+          },
           "truncated": {
             "title": "Truncated",
             "type": "boolean"
@@ -1054,6 +1809,270 @@
           "truncated"
         ],
         "title": "PatientSearchResponse",
+        "type": "object"
+      },
+      "PaymentReceipt": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version",
+          "action"
+        ],
+        "title": "PaymentReceipt",
+        "type": "object"
+      },
+      "PaymentVisit": {
+        "additionalProperties": false,
+        "properties": {
+          "allowAlternate": {
+            "title": "Allowalternate",
+            "type": "boolean"
+          },
+          "appointmentId": {
+            "format": "uuid",
+            "title": "Appointmentid",
+            "type": "string"
+          },
+          "appointmentVersion": {
+            "title": "Appointmentversion",
+            "type": "integer"
+          },
+          "canApprove": {
+            "title": "Canapprove",
+            "type": "boolean"
+          },
+          "canRequest": {
+            "title": "Canrequest",
+            "type": "boolean"
+          },
+          "claimId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimid"
+          },
+          "collectedAt": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Collectedat"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "feePaise": {
+            "title": "Feepaise",
+            "type": "integer"
+          },
+          "localRef": {
+            "title": "Localref",
+            "type": "string"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "enum": [
+                  "CASH",
+                  "UPI"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "methods": {
+            "items": {
+              "enum": [
+                "CASH",
+                "UPI"
+              ],
+              "type": "string"
+            },
+            "title": "Methods",
+            "type": "array"
+          },
+          "practitioner": {
+            "title": "Practitioner",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "receipt": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Receipt"
+          },
+          "refundReceipt": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refundreceipt"
+          },
+          "serviceDay": {
+            "format": "date",
+            "title": "Serviceday",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "timing": {
+            "title": "Timing",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "appointmentId",
+          "displayName",
+          "localRef",
+          "practitioner",
+          "status",
+          "feePaise",
+          "state",
+          "version",
+          "appointmentVersion",
+          "timing",
+          "methods",
+          "canRequest",
+          "canApprove",
+          "allowAlternate",
+          "method",
+          "receipt",
+          "collectedAt",
+          "serviceDay",
+          "reason",
+          "claimId",
+          "refundReceipt"
+        ],
+        "title": "PaymentVisit",
+        "type": "object"
+      },
+      "Policy": {
+        "additionalProperties": false,
+        "properties": {
+          "allowAlternate": {
+            "default": false,
+            "title": "Allowalternate",
+            "type": "boolean"
+          },
+          "dual": {
+            "default": false,
+            "title": "Dual",
+            "type": "boolean"
+          },
+          "enabled": {
+            "default": true,
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "evidence": {
+            "default": false,
+            "title": "Evidence",
+            "type": "boolean"
+          },
+          "methods": {
+            "default": [
+              "CASH",
+              "UPI"
+            ],
+            "items": {
+              "enum": [
+                "CASH",
+                "UPI"
+              ],
+              "type": "string"
+            },
+            "maxItems": 2,
+            "minItems": 1,
+            "title": "Methods",
+            "type": "array"
+          },
+          "ownerOnly": {
+            "default": false,
+            "title": "Owneronly",
+            "type": "boolean"
+          },
+          "split": {
+            "$ref": "#/components/schemas/Split",
+            "default": {
+              "mode": "OFF",
+              "value": 0
+            }
+          },
+          "timing": {
+            "default": "BEFORE_CONSULTATION",
+            "enum": [
+              "BEFORE_CONSULTATION",
+              "AFTER_CONSULTATION",
+              "FLEXIBLE"
+            ],
+            "title": "Timing",
+            "type": "string"
+          }
+        },
+        "title": "Policy",
         "type": "object"
       },
       "PractitionerResponse": {
@@ -1191,6 +2210,392 @@
           "invitationExpiresAt"
         ],
         "title": "ProvisionOrganizationResponse",
+        "type": "object"
+      },
+      "QueueCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "CHECK_IN",
+              "CALL_NEXT",
+              "COMPLETE",
+              "NO_SHOW",
+              "DELAY"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "appointmentId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointmentid"
+          },
+          "delayMinutes": {
+            "anyOf": [
+              {
+                "maximum": 1440.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delayminutes"
+          },
+          "expectedVersion": {
+            "minimum": 1.0,
+            "title": "Expectedversion",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "expectedVersion"
+        ],
+        "title": "QueueCommand",
+        "type": "object"
+      },
+      "QueueItem": {
+        "additionalProperties": false,
+        "properties": {
+          "appointmentId": {
+            "format": "uuid",
+            "title": "Appointmentid",
+            "type": "string"
+          },
+          "canNoShow": {
+            "title": "Cannoshow",
+            "type": "boolean"
+          },
+          "displayName": {
+            "title": "Displayname",
+            "type": "string"
+          },
+          "localRef": {
+            "title": "Localref",
+            "type": "string"
+          },
+          "paymentHint": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paymenthint"
+          },
+          "slotStart": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slotstart"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "tokenNumber": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokennumber"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "appointmentId",
+          "displayName",
+          "localRef",
+          "version",
+          "status",
+          "canNoShow"
+        ],
+        "title": "QueueItem",
+        "type": "object"
+      },
+      "QueueResult": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "CHECK_IN",
+              "CALL_NEXT",
+              "COMPLETE",
+              "NO_SHOW",
+              "DELAY"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "version",
+          "status"
+        ],
+        "title": "QueueResult",
+        "type": "object"
+      },
+      "QueueView": {
+        "additionalProperties": false,
+        "properties": {
+          "delayMinutes": {
+            "title": "Delayminutes",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QueueItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sessionId",
+          "version",
+          "delayMinutes",
+          "status",
+          "items"
+        ],
+        "title": "QueueView",
+        "type": "object"
+      },
+      "Receipt": {
+        "properties": {
+          "appointmentId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appointmentid"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "patientId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patientid"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "statusCode": {
+            "title": "Statuscode",
+            "type": "integer"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "statusCode"
+        ],
+        "title": "Receipt",
+        "type": "object"
+      },
+      "Report": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/app__modules__finance__report__Entry"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/Totals"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "total": {
+            "$ref": "#/components/schemas/Totals"
+          }
+        },
+        "required": [
+          "day",
+          "rows",
+          "total",
+          "entries"
+        ],
+        "title": "Report",
+        "type": "object"
+      },
+      "Reserve": {
+        "additionalProperties": false,
+        "properties": {
+          "expectedFeePaise": {
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Expectedfeepaise",
+            "type": "integer"
+          },
+          "patientId": {
+            "format": "uuid",
+            "title": "Patientid",
+            "type": "string"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          },
+          "slotStart": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slotstart"
+          },
+          "source": {
+            "enum": [
+              "PHONE",
+              "WALK_IN"
+            ],
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "patientId",
+          "sessionId",
+          "source",
+          "expectedFeePaise"
+        ],
+        "title": "Reserve",
+        "type": "object"
+      },
+      "Result": {
+        "additionalProperties": false,
+        "properties": {
+          "affected": {
+            "title": "Affected",
+            "type": "integer"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "affected"
+        ],
+        "title": "Result",
+        "type": "object"
+      },
+      "Review": {
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "enum": [
+              "APPROVE",
+              "DECLINE"
+            ],
+            "title": "Decision",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "Review",
         "type": "object"
       },
       "RevokeInvitationRequest": {
@@ -1402,6 +2807,164 @@
         "title": "SessionResponse",
         "type": "object"
       },
+      "SessionResult": {
+        "additionalProperties": false,
+        "properties": {
+          "sessionId": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sessionId",
+          "status",
+          "version"
+        ],
+        "title": "SessionResult",
+        "type": "object"
+      },
+      "Settings": {
+        "additionalProperties": false,
+        "properties": {
+          "branch": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Branch",
+            "type": "object"
+          },
+          "clinic": {
+            "$ref": "#/components/schemas/Policy",
+            "default": {
+              "allowAlternate": false,
+              "dual": false,
+              "enabled": true,
+              "evidence": false,
+              "methods": [
+                "CASH",
+                "UPI"
+              ],
+              "ownerOnly": false,
+              "split": {
+                "mode": "OFF",
+                "value": 0
+              },
+              "timing": "BEFORE_CONSULTATION"
+            }
+          },
+          "doctors": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Split"
+            },
+            "default": {},
+            "title": "Doctors",
+            "type": "object"
+          },
+          "version": {
+            "default": 0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "title": "Settings",
+        "type": "object"
+      },
+      "Split": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "default": "OFF",
+            "enum": [
+              "OFF",
+              "PERCENT",
+              "DOCTOR_FIXED",
+              "CLINIC_FIXED"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "value": {
+            "default": 0,
+            "maximum": 2147483647.0,
+            "minimum": 0.0,
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "title": "Split",
+        "type": "object"
+      },
+      "Summary": {
+        "additionalProperties": false,
+        "properties": {
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/Activity"
+            },
+            "title": "Activity",
+            "type": "array"
+          },
+          "branches": {
+            "title": "Branches",
+            "type": "integer"
+          },
+          "capabilities": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Capabilities",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "more": {
+            "title": "More",
+            "type": "boolean"
+          },
+          "organizations": {
+            "title": "Organizations",
+            "type": "integer"
+          },
+          "paused": {
+            "title": "Paused",
+            "type": "integer"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "integer"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "capabilities",
+          "organizations",
+          "branches",
+          "verified",
+          "pending",
+          "paused",
+          "items",
+          "more",
+          "activity"
+        ],
+        "title": "Summary",
+        "type": "object"
+      },
       "TemplateResponse": {
         "additionalProperties": false,
         "properties": {
@@ -1465,6 +3028,80 @@
           "revision"
         ],
         "title": "TemplateResponse",
+        "type": "object"
+      },
+      "Totals": {
+        "additionalProperties": false,
+        "properties": {
+          "bookedPaise": {
+            "default": 0,
+            "title": "Bookedpaise",
+            "type": "integer"
+          },
+          "clinicPaise": {
+            "default": 0,
+            "title": "Clinicpaise",
+            "type": "integer"
+          },
+          "collectedPaise": {
+            "default": 0,
+            "title": "Collectedpaise",
+            "type": "integer"
+          },
+          "completed": {
+            "default": 0,
+            "title": "Completed",
+            "type": "integer"
+          },
+          "doctorPaise": {
+            "default": 0,
+            "title": "Doctorpaise",
+            "type": "integer"
+          },
+          "netPaise": {
+            "default": 0,
+            "title": "Netpaise",
+            "type": "integer"
+          },
+          "outstandingPaise": {
+            "default": 0,
+            "title": "Outstandingpaise",
+            "type": "integer"
+          },
+          "practitioner": {
+            "title": "Practitioner",
+            "type": "string"
+          },
+          "reversedPaise": {
+            "default": 0,
+            "title": "Reversedpaise",
+            "type": "integer"
+          },
+          "reviewCount": {
+            "default": 0,
+            "title": "Reviewcount",
+            "type": "integer"
+          },
+          "unallocatedPaise": {
+            "default": 0,
+            "title": "Unallocatedpaise",
+            "type": "integer"
+          },
+          "unearnedPaise": {
+            "default": 0,
+            "title": "Unearnedpaise",
+            "type": "integer"
+          },
+          "visits": {
+            "default": 0,
+            "title": "Visits",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "practitioner"
+        ],
+        "title": "Totals",
         "type": "object"
       },
       "ValidationError": {
@@ -1534,6 +3171,276 @@
         ],
         "title": "VerifyPractitionerRequest",
         "type": "object"
+      },
+      "Visit": {
+        "additionalProperties": false,
+        "properties": {
+          "appointmentId": {
+            "format": "uuid",
+            "title": "Appointmentid",
+            "type": "string"
+          },
+          "feePaise": {
+            "title": "Feepaise",
+            "type": "integer"
+          },
+          "sessionId": {
+            "format": "uuid",
+            "title": "Sessionid",
+            "type": "string"
+          },
+          "slotStart": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slotstart"
+          },
+          "status": {
+            "enum": [
+              "CONFIRMED",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "tokenNumber": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tokennumber"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "appointmentId",
+          "sessionId",
+          "status",
+          "version",
+          "feePaise"
+        ],
+        "title": "Visit",
+        "type": "object"
+      },
+      "Visits": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentVisit"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "Visits",
+        "type": "object"
+      },
+      "app__modules__finance__policy__Change": {
+        "additionalProperties": false,
+        "properties": {
+          "engagementId": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Engagementid"
+          },
+          "expectedVersion": {
+            "minimum": 0.0,
+            "title": "Expectedversion",
+            "type": "integer"
+          },
+          "scope": {
+            "enum": [
+              "CLINIC",
+              "BRANCH",
+              "DOCTOR"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "values": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Values"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "scope",
+          "values"
+        ],
+        "title": "Change",
+        "type": "object"
+      },
+      "app__modules__finance__report__Entry": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "amountPaise": {
+            "title": "Amountpaise",
+            "type": "integer"
+          },
+          "collector": {
+            "title": "Collector",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "method": {
+            "title": "Method",
+            "type": "string"
+          },
+          "postedAt": {
+            "format": "date-time",
+            "title": "Postedat",
+            "type": "string"
+          },
+          "practitioner": {
+            "title": "Practitioner",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "method",
+          "amountPaise",
+          "postedAt",
+          "practitioner",
+          "collector"
+        ],
+        "title": "Entry",
+        "type": "object"
+      },
+      "app__modules__identity__platform__Change": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "enum": [
+              "pause",
+              "restore",
+              "revoke"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "expectedVersion": {
+            "minimum": 0.0,
+            "title": "Expectedversion",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action",
+          "expectedVersion"
+        ],
+        "title": "Change",
+        "type": "object"
+      },
+      "app__modules__identity__workspaces__Entry": {
+        "additionalProperties": false,
+        "properties": {
+          "accountId": {
+            "title": "Accountid",
+            "type": "string"
+          },
+          "detail": {
+            "maxLength": 120,
+            "minLength": 2,
+            "pattern": "\\S",
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "CLINIC",
+              "DOCTOR"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 2,
+            "pattern": "\\S",
+            "title": "Name",
+            "type": "string"
+          },
+          "reference": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Reference",
+            "type": "string"
+          },
+          "resultId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resultid"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "detail",
+          "reference",
+          "id",
+          "accountId",
+          "status",
+          "resultId"
+        ],
+        "title": "Entry",
+        "type": "object"
       }
     }
   },
@@ -1543,6 +3450,267 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/account": {
+      "get": {
+        "operationId": "account_api_v1_account_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Account"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Account",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/api/v1/account/branches": {
+      "post": {
+        "operationId": "create_branch_api_v1_account_branches_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BranchInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Outcome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Branch",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/api/v1/account/invitations/decline": {
+      "post": {
+        "operationId": "decline_api_v1_account_invitations_decline_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Outcome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decline",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/api/v1/account/leave": {
+      "post": {
+        "operationId": "leave_api_v1_account_leave_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevokeMemberResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Leave",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/api/v1/account/requests": {
+      "post": {
+        "operationId": "apply_api_v1_account_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Application"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Outcome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Apply",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/api/v1/account/requests/{item}/review": {
+      "post": {
+        "operationId": "review_api_v1_account_requests__item__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Review"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Outcome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Review",
+        "tags": [
+          "account"
+        ]
+      }
+    },
+    "/api/v1/account/sessions/{target}/revoke": {
+      "post": {
+        "operationId": "end_session_api_v1_account_sessions__target__revoke_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Target",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Outcome"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "End Session",
+        "tags": [
+          "account"
+        ]
+      }
+    },
     "/api/v1/auth/callback": {
       "get": {
         "operationId": "auth_callback_api_v1_auth_callback_get",
@@ -1613,6 +3781,28 @@
               "title": "Realm",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "method",
+            "required": false,
+            "schema": {
+              "default": "password",
+              "enum": [
+                "password",
+                "passkey",
+                "otp",
+                "setup",
+                "register",
+                "update",
+                "change",
+                "codes",
+                "device",
+                "continue"
+              ],
+              "title": "Method",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -1673,6 +3863,20 @@
           }
         },
         "summary": "Get Context",
+        "tags": [
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/context/activity": {
+      "post": {
+        "operationId": "staff_activity_api_v1_context_activity_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Staff Activity",
         "tags": [
           "identity"
         ]
@@ -1760,6 +3964,239 @@
         ]
       }
     },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/appointments": {
+      "post": {
+        "operationId": "create_visit_api_v1_organizations__org_id__branches__branch_id__appointments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Branch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reserve"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Visit"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Appointment-Status": {
+                "description": "Status when projecting the appointment.",
+                "schema": {
+                  "enum": [
+                    "CONFIRMED",
+                    "CANCELLED",
+                    "CHECKED_IN",
+                    "IN_CONSULTATION",
+                    "COMPLETED",
+                    "NO_SHOW",
+                    "RESCHEDULED"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Visit",
+        "tags": [
+          "appointments"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/appointments/{visit_id}/reschedule": {
+      "post": {
+        "operationId": "reschedule_api_v1_organizations__org_id__branches__branch_id__appointments__visit_id__reschedule_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Branch Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "visit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Visit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Move"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoveResult"
+                }
+              }
+            },
+            "description": "Successful Response",
+            "headers": {
+              "X-Appointment-Status": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reschedule",
+        "tags": [
+          "appointments"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/appointments/{visit_id}/transitions": {
+      "post": {
+        "operationId": "transition_api_v1_organizations__org_id__branches__branch_id__appointments__visit_id__transitions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Branch Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "visit_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Visit Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Cancel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Visit"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Transition",
+        "tags": [
+          "appointments"
+        ]
+      }
+    },
     "/api/v1/organizations/{org_id}/branches/{branch_id}/desk": {
       "get": {
         "operationId": "get_desk_shell_api_v1_organizations__org_id__branches__branch_id__desk_get",
@@ -1780,6 +4217,23 @@
             "schema": {
               "title": "Branch Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
             }
           }
         ],
@@ -2187,6 +4641,67 @@
         ]
       }
     },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/operations/lookup": {
+      "post": {
+        "operationId": "lookup_api_v1_organizations__org_id__branches__branch_id__operations_lookup_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "title": "Branch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Lookup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Receipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lookup",
+        "tags": [
+          "operations"
+        ]
+      }
+    },
     "/api/v1/organizations/{org_id}/branches/{branch_id}/patients": {
       "post": {
         "operationId": "post_create_patient_api_v1_organizations__org_id__branches__branch_id__patients_post",
@@ -2306,6 +4821,409 @@
         "summary": "Post Search Patients",
         "tags": [
           "patients"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/patients/visits": {
+      "post": {
+        "operationId": "patient_visits_api_v1_organizations__org_id__branches__branch_id__patients_visits_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Branch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "title": "Body",
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Patient Visits",
+        "tags": [
+          "patients"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/payments": {
+      "get": {
+        "operationId": "listing_api_v1_organizations__org_id__branches__branch_id__payments_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Branch Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sessionId",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Sessionid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Visits"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Listing",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/payments/report": {
+      "get": {
+        "operationId": "daily_api_v1_organizations__org_id__branches__branch_id__payments_report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Branch Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Day",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Report"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Daily",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/payments/settings": {
+      "get": {
+        "operationId": "policy_api_v1_organizations__org_id__branches__branch_id__payments_settings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Branch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Policy",
+        "tags": [
+          "payments"
+        ]
+      },
+      "post": {
+        "operationId": "revise_api_v1_organizations__org_id__branches__branch_id__payments_settings_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Branch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__finance__policy__Change"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentReceipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Revise",
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/payments/{appointment_id}": {
+      "post": {
+        "operationId": "submit_api_v1_organizations__org_id__branches__branch_id__payments__appointment_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Branch Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "appointment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Appointment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Command"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentReceipt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit",
+        "tags": [
+          "payments"
         ]
       }
     },
@@ -2431,6 +5349,79 @@
         ]
       }
     },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/sessions/{session_id}": {
+      "patch": {
+        "operationId": "change_session_api_v1_organizations__org_id__branches__branch_id__sessions__session_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Branch Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeSession"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Session",
+        "tags": [
+          "queue"
+        ]
+      }
+    },
     "/api/v1/organizations/{org_id}/branches/{branch_id}/sessions/{session_id}/availability": {
       "get": {
         "operationId": "get_availability_api_v1_organizations__org_id__branches__branch_id__sessions__session_id__availability_get",
@@ -2461,6 +5452,23 @@
               "title": "Session Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "replacementFor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Replacementfor"
+            }
           }
         ],
         "responses": {
@@ -2488,6 +5496,191 @@
         "summary": "Get Availability",
         "tags": [
           "scheduling"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/sessions/{session_id}/queue": {
+      "get": {
+        "operationId": "queue_view_api_v1_organizations__org_id__branches__branch_id__sessions__session_id__queue_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Branch Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Queue View",
+        "tags": [
+          "queue"
+        ]
+      },
+      "post": {
+        "operationId": "queue_action_api_v1_organizations__org_id__branches__branch_id__sessions__session_id__queue_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Branch Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueueCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Queue Action",
+        "tags": [
+          "queue"
+        ]
+      }
+    },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/team": {
+      "get": {
+        "operationId": "get_team_api_v1_organizations__org_id__branches__branch_id__team_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "title": "Branch Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BranchTeam"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Team",
+        "tags": [
+          "identity"
         ]
       }
     },
@@ -2552,6 +5745,129 @@
         ]
       }
     },
+    "/api/v1/organizations/{org_id}/branches/{branch_id}/templates/{template_id}/generate": {
+      "post": {
+        "operationId": "post_generate_sessions_api_v1_organizations__org_id__branches__branch_id__templates__template_id__generate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "org_id",
+            "required": true,
+            "schema": {
+              "title": "Org Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "branch_id",
+            "required": true,
+            "schema": {
+              "title": "Branch Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "template_id",
+            "required": true,
+            "schema": {
+              "title": "Template Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GeneratedSessions"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Generate Sessions",
+        "tags": [
+          "scheduling"
+        ]
+      }
+    },
+    "/api/v1/platform/controls/{target}": {
+      "post": {
+        "operationId": "change_api_v1_platform_controls__target__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "target",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Target",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__modules__identity__platform__Change"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Result"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/api/v1/platform/organizations": {
       "post": {
         "operationId": "post_provision_organization_api_v1_platform_organizations_post",
@@ -2590,6 +5906,77 @@
         "summary": "Post Provision Organization",
         "tags": [
           "provisioning"
+        ]
+      }
+    },
+    "/api/v1/platform/overview": {
+      "get": {
+        "operationId": "overview_api_v1_platform_overview_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "view",
+            "required": false,
+            "schema": {
+              "default": "clinics",
+              "enum": [
+                "clinics",
+                "doctors",
+                "security"
+              ],
+              "title": "View",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 80,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 10000,
+              "minimum": 0,
+              "title": "Page",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Summary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Overview",
+        "tags": [
+          "platform"
         ]
       }
     },
