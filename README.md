@@ -1,5 +1,8 @@
 # Clinic Management
 
+[M1 remediation and staff workflows](specs/007-m1-remediation.md) take precedence where earlier M1 requirements conflict.
+
+
 An independent outpatient scheduling SaaS for clinics and pharmacies hosting visiting doctors. Working name only. The first release lets a receptionist answer a call, find the right patient, reserve a place and run today's queue with the doctor.
 
 **Status** Development baseline M0-R. See [setup and verification](docs/M0_REMEDIATION.md). The product direction is standalone first, optional MedNearby integration later.
@@ -35,3 +38,8 @@ Read these before implementation. The desk uses immediate confirmation. Public c
 | What evidence gates each milestone? | [Test strategy](docs/TEST_STRATEGY.md) |
 
 Timing, load, retention and rate-limit values are provisional engineering targets. No runtime guarantees have been verified.
+See [M1.5 workspace flows](specs/010-workspaces.md) for current entry points, enrollment, branch selection and account controls.
+
+See [platform administration](specs/012-platform.md) and [synthetic scale fixtures](specs/013-demo-scale.md) before continuing booking.
+
+See [M2-02 direct reservations](specs/014-desk-reservations.md) and [isolated contention checks](docs/LOCAL_DEVELOPMENT.md).

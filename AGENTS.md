@@ -17,3 +17,6 @@ Revision 0.2 requires the engineering contracts linked from README.md. Include a
 ## Agent continuity · 0.3
 
 Use [HANDOFF](HANDOFF.md) at session start. Select one eligible [task](TASKS.md) within the current milestone. Follow the [completion checklist](DEFINITION_OF_DONE.md) and keep status and evidence synchronized. The handoff summarizes current progress. Detailed contracts and verified repository state take precedence over stale summaries.
+## Mandatory implementation and delegation brief
+
+Include this paragraph verbatim in every implementation prompt. Preserve every specified control in every environment. Never simulate assurance with profile attributes, constant claims, fake sessions, fallbacks or disabled checks. Never weaken tests or redefine acceptance to fit a result. Test the real boundary with both success and denial evidence. A visible screen alone proves no access control. Label mocks, virtual devices, skipped tests and unverified claims. Preserve other processes, data and secrets. Bind development services to loopback. If blocked, record the precise unmet case and evidence, keep it blocked and continue independent work. Require independent review before advancing.

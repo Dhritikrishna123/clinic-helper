@@ -1,6 +1,161 @@
 # Delivery plan
 
-Development baseline M0-R. See [current evidence](docs/M0_REMEDIATION.md). Older entries below are historical. M1 through M5 remain pending.
+## Pre-M5 · Reception fixes and blind retest
+
+[023 R1–R6](specs/023-reception-followup.md). Implemented trusted-input renewal with origin, CSRF, scope and server expiry checks, audited branch visit history, direct arrival review, queue return, receipt printing, scope totals and appointment changes. No migration, new grant or change to the monetary ledger. Cash is gross collected for displayed visits, not a cash drawer reconciliation. Short IDs are presentation only. Count tiles summarize, they are not filters.
+
+Local evidence on disposable PostgreSQL 16 using the scripts/test-booking.ps1 fixture with extra pytest paths. 36 passed across tests/security/test_identity_isolation_m0_04.py, test_reservations.py, test_change_guards.py and test_session_changes.py including 40P01 recovery. After adding denial cases and receipt fields, 14 passed across test_finance.py and test_identity_isolation_m0_04.py. These suites overlap. Ruff check and targeted ESLint passed. Frontend npm run build and LOCAL_CHROME=1 npm run test:e2e -- booking.spec.ts workspace.spec.ts queue.spec.ts desk.spec.ts changes.spec.ts pagination.spec.ts onboarding.spec.ts finance.spec.ts --workers=3 passed 81 mocked tests. Print function intercepted for document isolation. Physical printing unverified.
+
+A fresh agy Helium Medium UI-only trial with live Keycloak sign-in by runner, real HTTP and 2,000 synthetic patients completed all scenarios in 36 screens. Verified one checked-in visit, one cash collection, one new patient, a linked reschedule and cancellation, released places, and no refund event. Separate live keyboard test changed payment date after 953 seconds, HTTP 200. Two minutes without interaction logged out and left no unrevoked sessions. Normal demo restored. R6 receipt previews, spacing, full ID disclosures and future controls were polished after that trial and checked by automation, not by a third blind run. Human trials and independent security review remain before pilot.
+
+## Pre-M5 · First-time staff usability
+
+[022](specs/022-staff-usability.md) covers wording and navigation for booking, arrival, consultation, changing visits, recording payment and handling refunds. Added a shared registration form inside an empty booking search. The existing branch, validation, registration recovery and separate final booking confirmation remain authoritative. Clarified the difference between approving, handling and recording a refund. No role, API, migration or money changes.
+
+After the blind agy booking trial, U4–U5 simplify the receptionist schedule and patient registration. Staff can explicitly reuse a searched phone number. Chrome verified the first Book action at 390×844 and the full registration save button at 390×844 and 1280×800. The production build and 77 mocked browser tests passed. Mobile keyboard occlusion and human task time remain unverified.
+
+Initial Chrome run passed 74 mocked browser cases including first-time patient registration on a 390px viewport. Reviewed the mobile form. Independent review flagged the need to preserve the form during a lost response and explicitly state that requesting or approving a refund sends no funds. Added recovery regression with original-key verification. After review, 41 focused browser tests passed, including recovery. All 7 finance tests passed again after clarifying the owner report and adding a worked example for payments received before a visit. These checks used synthetic browser fixtures. A real first-time staff trial is still required. No pilot sign-off.
+
+
+## M4-01 and M4-02 · P06 manual finance
+
+Reviewed 020, I04, F04, C02, C06, A14, A17 and T17. Wrote [021](specs/021-finance-api.md) before coding. D33 records the separate financial version and review defaults. Changes include migration 0015, finance policy, ledger, routes, reports, visit creation and release guards, authorization, generated API, workspace Payments, queue prompts and synthetic fixtures. No external transactions, invoice or settlement. Pre-consultation is a reminder. Compensation defaults off. Evidence and independent approval apply branch-wide. Uncertain cases require owner reconciliation. Keep records and roll forward once posting or booking terms exist.
+
+- Agy Neon and Hydrogen drafted UI and browser tests. Carbon wrote API races and timed out while finishing its response. Reviewed the resulting files and ran them directly. Helium reviewed recovery, scope and projections. Fixed stale report errors, early recovery unlock, mismatched references and step-up handling. Included open reviews in current day reporting and constrained completed history lookup. Fixed percentage selection, collision of generated DTO names and ambiguous browser fixtures.
+- Full pytest passed 75 cases with one dependency deprecation warning. PostgreSQL loopback covers simultaneous collections versus cancellation, rescheduling and no-show, duplicate claim, approval and reversal, commit acknowledgement loss, roles, immutable splits, zero fee and rounding. The date boundary fixture backdates synthetic rows as migrator to exercise recognition and reversal across days. Initial downgrade left a reporting index. Fixed cleanup and verified upgrade, downgrade and upgrade on empty clinic_test.
+- Chrome fixture run passed 72 tests. Seven focused finance cases passed after adding a second owner freeze regression. Typecheck, ESLint, scope tests, production build, Ruff, mypy and contract checks passed. Reviewed synthetic mobile and desktop screens. The disposable Keycloak -Booking flow passed with reception cash entry, refund request, separate owner approval, exclusive claim, return verification and ledger report. Virtual passkeys and simulated handover only. Restored demo on 0015_finance, zero money entries and policy revisions. Production load, physical devices and human validation remain open.
+
+
+## M3-03 · Staff workflows and access
+
+Reviewed P05 after M3-02, A10–13, A16, 017, 018, design and S03. Added [019](specs/019-workflows.md) before implementation. D31 records active branch restrictions for schedule and owner team reads. Existing queue and booking guards remain in force. Added delayMinutes to DeskSession and regenerated contracts. No migration, new grant or new mutation. Deploy API before UI. Keep active branch checks on rollback.
+
+- Agy Neon drafted queue summaries and focus behavior, Hydrogen keyboard fixtures, Carbon real HTTP staff tests. Integrated and reviewed all drafts. Helium independently surfaced stale focus and delay risks and the team scope gap. Reset delay on session version change, cancel obsolete focus requests and provide schedule fallback. Tightened mobile layout and dark button contrast. Initial keyboard tests pressed Escape during submission. They now verify committed visit state first. A generated test cleanup initially violated the login session foreign key. Corrected cleanup order and removed the isolated failed fixture.
+- Backend pytest on PostgreSQL passed 65 existing cases plus three separately collected staff workflow cases. The latter cover linked doctor and reception handoff, wrong or revoked link, swapped assignment, role downgrade, branch scope, protected patient data, origin, CSRF, entitlement, audit and platform separation. Starlette reports an AnyIO deprecation warning. Ruff, mypy, OpenAPI snapshot, frontend typecheck, ESLint, two scope tests and production build passed.
+- Chrome Playwright with fixture APIs passed 66 cases across booking, desk, queue, changes, onboarding, workspace and pagination. A16 covers keyboard booking and lost-reply recovery. W03 exercises keyboard operation, focus after Escape, versioned background delay refresh, denial during polling and long names at 390/768/1440 in light and dark. Six focused fixtures passed again after adding explicit focus assertions on review dismissal and doctor completion control. These are emulated viewports. No physical device, assistive technology or human usability certification.
+- scripts/dev-test-live.ps1 -Booking passed on disposable Keycloak, FastAPI and PostgreSQL. Separate OTP reception and virtual passkey doctor contexts completed the same visit. Reception observed completion, changed delay, moved another visit and cancelled the replacement. Automated Book to confirmation measured 6525 ms for slot and 5082 ms for token. No real patient or external messaging. Local demo stack restored. Uncommitted.
+
+
+## M3-02 · Cancellation, rescheduling and session disruption
+
+After M3-01, reviewed P05, A12–A13, 017, concurrency and recovery. Wrote [018](specs/018-session-changes.md) first. D30 records role and interruption choices. Updated scheduling, operations, database guards, API snapshot, migration 0014_changes, workspace, queue, booking recovery, change dialog and regression suites. Never downgrade past linked history without a compatible recovery plan. Keep a database backup and roll forward on incompatible history.
+
+Agy Neon drafted the dialog, Hydrogen drafted browser tests and Carbon drafted HTTP races. Integrated and reviewed the drafts. Fixed ambiguous selectors, stale date selection and receipt validation. Helium identified the expired recovery dialog and inactive engagement restrictions. Corrected both and added regression tests.
+
+- Full backend suite passed 65 tests with one Starlette AnyIO deprecation warning. Restored local API reported ready and /en returned 200.
+- Disposable PostgreSQL via scripts/test-booking.ps1 passed 27 tests. Each 100-request race had one winner. Initial token responses included 50 full and 49 busy, slot responses included 36 taken and 63 busy. Concurrent moves and new bookings contested the same slot and last token. Tested opposite moves, cancellation versus cancellation, arrival and move, leave, pause versus booking, branch denial, rollback and lost responses.
+- Injected a real PostgreSQL deadlock after claim release on two distinct visits. SQLSTATE 40P01 triggered one rollback and retry across three attempts, yielding two HTTP 200 responses. Verified a single successor, cancelled original claims and no duplicate history or outbox. Same-source contention is tested separately.
+- Chrome passed 61 browser fixtures, then all 13 focused cases including added expired receipt recovery. Reviewed phone and desktop views. TypeScript, lint, two scope checks, production build, Ruff and mypy passed. Synthetic Keycloak live smoke passed once before final recovery refinements, including check-in, move to a free slot and cancellation. Restored development stack. No production load or human usability certification. No notifications, payments or 016 corrections.
+
+
+## M3-01 · Session queue, Q05–Q09, A10, A11 and T15
+
+Local implementation with [017](specs/017-queue.md) and D29. Applied 0013_queue locally and exercised downgrade and upgrade on disposable PostgreSQL. Rollback refuses incompatible history. Owner and reception manage arrivals and absence. Linked doctors can call, complete and delay their sessions. Staff explicitly review the candidate and acknowledge doctor instruction in the UI. This acknowledgement is not a second authenticated signature. Mistaken-call correction remains disabled. No public access, automatic care completion or external messaging.
+
+- Helium independently identified and rechecked the M2 stale-scope 404 fix. Neon drafted the queue panel, Hydrogen drafted its browser fixtures. Integrated and corrected the drafts, including uncertain retry handling, visible errors on failed refresh, keyboard review dismissal and the expected head when an earlier patient arrives. Helium reviewed the queue code and reported no confirmed blocker. Added explicit scope predicates and aligned pause handling after that review.
+- Backend virtual environment on clinic_test. Alembic 0013 → 0012 → 0013 passed on synthetic test data. Ruff checks and mypy app passed. Full python -m pytest passed 56 tests with one dependency deprecation warning. Isolated test doctors after a real overlap guard rejected shared fixture times. A later transient busy response during fixture creation led to one bounded same-key setup retry. The two competing HTTP calls each run once. Exactly one call wins and the other returns CONSULTATION_ACTIVE. Coverage includes 3/2/1 arrivals, stale head, expired cutoff, retained claims, CSRF, assignment denial and replay with one history entry and event.
+- Frontend typecheck, lint, two scope tests and production build passed. Chrome with HTTP fixtures passed all 49 cases including 11 queue cases. Reviewed desktop and mobile panels. This does not establish physical-device accessibility or production performance.
+- Isolated live Keycloak, FastAPI, PostgreSQL and Chrome via scripts/dev-test-live.ps1 -Booking passed. B05 slot 6645 ms and token 7954 ms. Recovered after dropped create and check-in responses, verified cancellation during recovery, called next, completed and updated delay. Normal local API, frontend and database revision verified after restoration.
+- M3-02 subsequently added moves, checked-in cancellations, pause and closure workflows. No approval for the separate 016 correction flow has been assumed.
+
+
+## M2-03 review follow-up · B06–B08
+
+- Hydrogen contributed the Previous matches control and pagination test. Neon contributed recovery and pending lock tests. Main implementation reviewed both patches and changed focus timing after a failing first run. The API and client now use the status snapshot in D28. No migration or change to reservation lock order, original receipts or booking admission.
+- Backend virtual environment, disposable clinic_test, `python -m pytest -q --tb=short` passed 54 tests with one dependency deprecation warning. Includes replay after cancellation, two granted branches and role downgrade. Ruff passed for scheduling and the reservation test. Exported OpenAPI with scripts/export_openapi.py.
+- Frontend production build, `npm run typecheck`, `npm run lint` and `npm run test:scope` passed. Local Chrome `npm run test:e2e -- booking.spec.ts pagination.spec.ts` passed 19 HTTP fixture cases after the focus fix.
+- `./scripts/dev-test-live.ps1 -Booking` passed. Local Chrome, OTP, FastAPI and temporary PostgreSQL. B05 took 6685 ms for a shared-phone slot and 5446 ms for a reference token. Two further dropped responses recovered the exact original IDs. The fourth booking was cancelled with an authenticated transition before delivery. Recovery showed Booking cancelled without a token. Four total appointments for four commands. The cancellation used a separate request in the same receptionist session. No claim of human or production timing.
+
+
+## M2-03 returning patient booking
+
+[015](specs/015-desk-booking.md) · D27 · P04 · B01–B05 · A16 · T07. Local evidence only. Independent review pending.
+
+- The owner and reception schedule opens a keyboard-operable booking panel. Branch-scoped search requires an explicit choice even for a unique patient. Review the time or next token, source and fee. Availability includes feePaise for these two roles only. Regenerated the API contract. Schema 0012, booking lock order, audit, CSRF, tenant checks, idempotency and server admission rules are unchanged.
+- No optimistic reservation. A changed fee or lost slot requires fresh confirmation. On an uncertain outcome, authorized lookup and unchanged same-key replay recover the original result. Missing receipt requires a deliberate retry. Lock or reload discards the in-memory intent. A tab-local boolean signals unresolved work. Supervisor reconciliation is a manual procedure, the acknowledgement does not verify a supervisor identity. No public holds, new queue functions or outbound messages.
+- PostgreSQL backend suite passed 53 tests including reservation concurrency, transport faults and role-scoped quotes. Ruff passed on the affected files. TypeScript, ESLint, production build and two scope tests passed. Chrome with HTTP fixtures passed 27 tests covering booking and workspace regressions. The expanded booking-only run passed 11 including reload and full capacity. Reviewed light 390 and 1440 and dark 768 pixel screenshots. No physical phone or screen reader study.
+- Two paced local Chrome runs with real Keycloak OTP, FastAPI and disposable PostgreSQL. Shared-phone slot took 7246 and 6731 ms. Reference token took 5440 and 5526 ms. Timed from pressing Book on a loaded schedule to visible confirmed status. These are automation samples with [specified input and review delays](docs/LOCAL_DEVELOPMENT.md), excluding login and day navigation. Human receptionist performance remains unmeasured.
+- In the second run an additional Phone booking dropped the live HTTP 201 after commit. Lookup returned success, replay displayed the same ID and the isolated database contained exactly three appointments for three bookings. The first run exposed a local shutdown race when a tracked process exited during identity checks. Cleanup now tolerates an already exited child while retaining identity checks.
+
+## M2-02 local reservation service
+
+See [review and measured results](docs/M2_BOOKING_REVIEW.md), [acceptance cases](specs/014-desk-reservations.md) and [API](docs/API.md). P04, A06-A09 and A15, T01, T03-T07, T22. Independent external sign-off remains open. No changes to MedNearby.
+
+- Backend Python 3.12.10, PostgreSQL 16.6. Rehearsed Alembic upgrade head, downgrade 0011_platform, upgrade head on clinic_test. Applied 0012_reservations on clinic_dev with the existing startup script. Destructive downgrade is blocked once visits exist. Preserve history during any future migration.
+- From backend ran ruff check app tests scripts migrations, mypy app, python scripts/export_openapi.py and python -m pytest -q -s --tb=short. 52 passed including 14 real HTTP booking cases. One Starlette dependency warning. From repo root ran scripts/test-booking.ps1 against a separate disposable primary requiring an actual 40P01. All 14 passed there too. Synthetic login sessions, real FastAPI authorization and transactions, explicit fault injection in tests only.
+- Frontend typecheck, lint, two scope tests and production build passed. Ran LOCAL_CHROME=1 npm run test:e2e -- workspace.spec.ts desk.spec.ts onboarding.spec.ts. An existing mocked platform navigation test initially made a live overview request and lost its synthetic session. Added the missing overview fixture and reran all 18 successfully, including remaining capacity at three widths. These UI checks use mocked HTTP.
+- Live demo health and both entry pages returned 200. The running API exposes confirmation and cancellation. The desk reads updated inventory. M2-03 owns the form and conflict prompts. SD04 bulk synthetic visit history is not part of this change. Public holds and later visit states remain disabled.
+
+
+## M1.6 and M1.7 local delivery before M2-02
+
+Specs [012](specs/012-platform.md) and [013](specs/013-demo-scale.md) written before implementation. PA01-06 and SD01-03. No booking writes, impersonation, subscriptions, outbound contact or payments. Additional synthetic accounts have no Keycloak login. Administrative grants remain database managed. Independent review pending.
+
+- PostgreSQL clinic_test ran alembic upgrade head, downgrade 0010_outbox and upgrade head. 0011_platform restricts grant changes to administrative access. Downgrade drops grants and indexes. Preserve and restore authorized grants separately. clinic_dev upgraded without dropping data.
+- From backend, ruff check app tests migrations scripts, mypy app, python scripts/export_openapi.py and python -m pytest -q --tb=short. 38 passed with one Starlette dependency deprecation warning. The restricted PostgreSQL test exercises operator and clinic denial, stale MFA, replay, key mismatch, capability removal before replay, entitlement changes, blocked branch creation, doctor listing, audit projection, protected operator targets and revocation. Authentication fixture sessions in backend tests. No new end-to-end hardware passkey test.
+- From frontend, npm run typecheck, npm run lint, npm run test:scope (2), npm run build and LOCAL_CHROME=1 npm run test:e2e -- workspace.spec.ts desk.spec.ts onboarding.spec.ts (18 passed with mocked HTTP). PA06 covers 390 and 1440 widths, search, cancel, pause and security. Mobile controls arranged in two rows. Verified HTTP 200 for both local portals and readiness. Unauthenticated overview returned 401.
+- From backend, python scripts/seed_demo.py --confirm-dev repeated on local clinic_dev. Both runs counted 10 organizations, 20 branches with owner, doctor and receptionist, 50 verified doctors, 30 distinct fixture receptionists, 2000 fixture patients and 138 dated sessions. This includes previously seeded days. The larger data set is additive. No reset executed. SD04 needs actual appointment lifecycle support.
+
+
+## M2-01 P07 local implementation, awaiting independent review
+
+[Spec and reservation review](specs/011-desk-recovery.md). The first recovery path uses patient registration. The command stores an opaque append-only outbox row, minimal receipt and audit in its business transaction. Events stay local. The new lookup is restricted to the original actor and selected authorized branch. New request fingerprints bind canonical content to the random command key with HMAC. Legacy rows retain their existing comparison until expiry. Database time governs expiry. Unknown connection outcomes discard the connection and surface an explicit unavailable response. The UI uses the existing form and alerts, with no persistent patient data or raw key.
+
+- From backend, Alembic on isolated clinic_test upgraded through 0010_outbox, downgraded to 0009_workspace and upgraded again. Downgrade refuses nonempty outboxes. Archive and reconcile before rollback. Local dev startup applied 0010 to clinic_dev. No production changes.
+- Backend Python 3.12.10, ruff check app tests migrations, mypy app, python scripts/export_openapi.py and python -m pytest -q --tb=short. 32 passed including OpenAPI, with a Starlette dependency deprecation warning. T05a injected errors after patient, audit, receipt and event insertion. T06a covered live in-flight contention, replay, changed input, expiry, missing CSRF and doctor denial. T07a closed actual PostgreSQL driver connections immediately before and after commit, with primary lookup and same-key recovery. No mid-packet network proxy test.
+- T03a ran two application sessions through an inverted advisory lock cycle on isolated keys and asserted distinct transaction IDs on retry and released locks. This does not establish a specific server deadlock SQLSTATE. The existing injected SQLSTATE checks are separate.
+- Frontend typecheck, ESLint, npm run test:scope (2 passed), npm run build (Next 16.5.3), LOCAL_CHROME=1 npm run test:e2e -- workspace.spec.ts desk.spec.ts onboarding.spec.ts (16 passed with mocked HTTP, including confirmed and unresolved registration). No new live Keycloak run.
+- Separate review remains open for M1 and this change. Appointment T01, T03-T07, T22 and A06-A09/A15 still need actual slot, claim, serial, fee, cancellation and visit integration. No appointment writes, public holds or delivery worker enabled. Pool and whole-attempt deadlines remain unproven.
+
+
+## M1.5 · Workspace access and onboarding
+
+See [acceptance criteria](specs/010-workspaces.md) and [local setup](docs/LOCAL_DEVELOPMENT.md). Migration 0009 was rehearsed in both directions on clinic_test. Regenerated the API contract and frontend types.
+
+- W01 and W04. Clinic staff and platform operators have separate entry routes. The local Keycloak theme shares the app's illustration and typography. Confirmed both provider return links.
+- W02 and W03. Clinic registration, operator review, profile requests, invitations, branch creation and leaving a branch use protected API operations. Test coverage includes application isolation and duplicate branch handling.
+- W05 and W06. A single branch opens directly. The selector prioritizes recent access. Branch role determines navigation. Application forms remain in Account for existing members.
+- W07 and W08. Account exposes session management and provider actions. A failed logout leaves a boolean marker in browser storage. A reload retries revocation before displaying private content. This requires browser storage and cannot invalidate a remote session while offline.
+
+Local verification passed 31 backend tests, Ruff, mypy, 2 scope tests, 14 mocked browser checks and 6 live checks using ephemeral credentials. The final chooser simplification and failed logout retry were verified in the mocked suite after the live run. Provider links were checked separately. The backend emitted a Starlette dependency deprecation warning.
+
+Before deployment, independently review authorization, test physical passkeys and exercise assisted recovery. This milestone does not implement outbound invitation delivery, device removal, verified contact changes, automated recovery or M2 bookings.
+
+
+## M1-LOGIN · L01–L04
+
+D22 and specs/009-login.md supersede the previous local password plus WebAuthn requirement. The two local realms use conditional Keycloak flows and signed AMR. Local scope selection never grants assurance. OTP login is unavailable to platform and owner users. The API still rejects incomplete, mixed unknown and legacy claims.
+
+- scripts/dev-test-live.ps1 passed five live Chrome scenarios against in-memory Keycloak 26.8.4, FastAPI and local PostgreSQL. Exercised owner and doctor passwordless sign-in, operator and doctor password plus key, receptionist password plus a new time-based OTP, and privileged OTP denial. Enrollment alone returned 401. Retained expiry, membership revocation, cross-tenant 404, fee omission and logout coverage. Tests use Chromium virtual WebAuthn and synthetic OTP enrollment. No JavaScript dialog handler.
+- The Keycloak theme uses the app illustration, fonts and local generated provider resources. The inline device label replaces the blocking JavaScript prompt. Reviewed light theme previews at 390 and 1200 px with no horizontal overflow.
+- Backend pytest passed 30 with one Starlette/AnyIO warning. Ruff, mypy, frontend typecheck, lint, two scope tests, ten frontend HTTP fixture scenarios and production build passed. Regenerated OpenAPI and TypeScript.
+- Demo rollout uses fresh identity storage and keeps older volumes. Re-enroll previously registered devices. Physical Windows Hello, production realm rollout and self-service recovery or device removal were not verified or added. No booking changes.
+
+
+## M1-LOCAL-R · LD10–LD13 current evidence
+
+Supersedes prior M1-LOCAL evidence and its static claim exception. See docs/LOCAL_DEVELOPMENT.md and D21.
+
+- Both local realms use mandatory password and user-verified WebAuthn. Signed ID tokens must include both execution methods. Verify with backend pytest (30 passed, one Starlette/AnyIO warning), Ruff and mypy (35 files). Negative cases include a signed legacy elevated ACR with no method evidence.
+- scripts/dev-test-live.ps1 passed all four roles using Chrome virtual WebAuthn devices against real ephemeral Keycloak, FastAPI and PostgreSQL clinic_dev. Password and enrollment alone left context unauthorized. Expired operator and revoked receptionist membership sessions returned 401. Foreign clinic lookup returned 404. Doctor list omitted fee. Logout checks await the real POST before checking context. Initial checks ran ahead of the logout request and were corrected.
+- Repeated starts, managed stop and restart, and a separate listener on 3000 verified. Startup refused the conflict and the listener remained bound. Both servers listen on 127.0.0.1. Demo counts remained 2 organizations, 4 branches, 10 verified doctors and 56 patients. Persistent provider restored. Old Keycloak store retained. First startup and store transitions revoke prior local sessions.
+- Frontend lint, typecheck, production build, two scope tests and 10 browser tests with HTTP fixtures passed. Hardware authentication, production provider configuration and deployment remain outside the automated evidence. No M2 work.
+- AGENTS.md and HANDOFF.md include a mandatory delegation brief. Attach it to future implementation prompts and require actual negative evidence.
+
+
+## M1-R and M1-UI · local evidence
+
+[MR01–MR12](specs/007-m1-remediation.md) and D20 govern this implementation. Test data was synthetic.
+
+- MR01–02. Account-bound invitations and active authority checks. PostgreSQL races with two sessions on one invitation and mutual owner revocation each yielded one winner. Last-owner protection includes suspension. Reissue older invitations without an account binding.
+- MR03, MR07–09. Practitioner locking, branch leave, doctor scope, availability and recurring generation. Existing unscoped leave continues to protect all branches. Migration 0008 adds occurrence uniqueness. Before downgrading a populated system, preserve branch leave mappings and request windows. Downgrade drops them and cannot restore scrubbed patient details. Conflicting receipt keys can prevent downgrade.
+- MR04–06, MR10. Scope-specific receipts and patient ID replay, database-backed search windows and signed cursors. Injected database failures cover bounded retry and busy responses. Actual contention tests are separate.
+- MR11–12. Rehearsed 0008 to 0007 and back on clinic_test. Ruff clean after import sorting, mypy passed 35 files, pytest passed 29 including contract drift with one Starlette/AnyIO deprecation warning. Regenerated OpenAPI and TypeScript.
+- Staff UI. ESLint, TypeScript, 2 scope tests, production build and 10 Chrome tests passed. Browser tests used simulated HTTP responses at 390, 768 and 1440 px. They do not establish full integration with Keycloak or a running clinic API.
+
+Before release verify deployment controls in [M0 evidence](docs/M0_REMEDIATION.md), integrated authentication and staff workflows, production migration on a representative backup and independent review. M2–M5 remain pending. Availability must account for live claims when M2 introduces reservations.
+
+## Historical baseline
 
 | Stage | Deliverable | Exit evidence |
 |---|---|---|
@@ -256,4 +411,22 @@ Checks run:
 Checks skipped and reason: M2-01 and beyond intentionally not started per explicit instruction to stop after M1 for independent architectural and security review.
 Risks, rollback and open decisions: See final M1 report (no live Keycloak container re-test, no distributed Redis limiter S05 yet, no remote GitHub Actions execution, no patient cursor pagination yet). Rollback: git revert + alembic downgrade -1.
 Next eligible task: M2-01 (after independent M1 architectural and security review)
+```
+
+### M1-LOCAL · Local Keycloak, Docker Compose, synthetic demo seeder, and live E2E
+
+```text
+Task / status / revision: M1-LOCAL / DONE (uncommitted per instruction; no M2 started)
+Requirements and test IDs: LD01–LD10; P01–P03, P07, D16–D19, S01–S04
+Files changed: specs/008-local-development.md, docs/LOCAL_DEVELOPMENT.md, .gitignore, infra/compose.yml, infra/keycloak/templates/{clinic-local,platform-local}.realm.json.tpl, backend/scripts/seed_demo.py, scripts/dev-{start,stop,reseed,reset}.ps1, frontend/e2e/live-keycloak.spec.ts, TASKS.md, IMPLEMENTATION.md, HANDOFF.md
+Checks run:
+  - scripts/dev-start.ps1 -> pulled quay.io/keycloak/keycloak:26.8.4, started clinic-postgres-dev & clinic-keycloak-dev healthy, ran alembic upgrade head, seeded clinic_dev (2 orgs, 4 branches, 1 op, 10 verified doctors, 56 patients, 4 templates, 10 sessions, 1 leave), verified both OIDC discovery issuers.
+  - scripts/dev-reseed.ps1 -> exact identical counts (zero duplicates).
+  - seed_demo.py --confirm-dev against clinic_test -> REFUSED (exit 1).
+  - Playwright live E2E (LIVE_KEYCLOAK=1, LOCAL_CHROME=1, zero mocks) -> 4 passed in 43.3s (op.local, owner.sunrise + live sessions + branch switch, reception.sunrise + shared-phone search returning SM-01 & SM-02, doctor.01 + both org branches + no Patients tab).
+  - backend: ruff check (after wrapping 8 lines in seed_demo.py) -> All checks passed; mypy app -> 0 issues (35 files); pytest -> 29 passed, 1 warning in 14.85s.
+  - frontend: npm run lint, typecheck, test:scope (2/2 pass) -> all exit 0.
+Checks skipped and reason: None for M1-LOCAL. No commits or pushes made per explicit instruction.
+Risks, rollback and open decisions: Local Keycloak realm templates map static clinic_acr user attribute to acr and remove default acr client scope so oidc.py stays strict and unchanged (production MUST emit acr only from real verified WebAuthn/TOTP ceremonies). Keep backend/.env, infra/.env.local, and infra/keycloak/runtime/ out of Git. Stop stack via scripts/dev-stop.ps1.
+Next eligible task: Independent M1 review, then M2-01.
 ```

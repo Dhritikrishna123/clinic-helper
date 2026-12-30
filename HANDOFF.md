@@ -1,8 +1,12 @@
 # Resume here
 
-**Current state** · Git on `main`. **Milestone M0-R and M1 (`M1-01`–`M1-04`) are implemented and locally verified.** Migrations `0001`–`0007` are applied and rollback-rehearsed against PostgreSQL `16.6-alpine` (`clinic-postgres-test`). All `11/11` tenant-scoped tables enforce `FORCE ROW LEVEL SECURITY`. Backend passes `ruff`, `mypy --strict` (35 files), and `25/25` `pytest` tests (including real concurrency races for `IDN10`, `IDN12`, and `A03`). Frontend passes `eslint`, `tsc --noEmit`, `test:scope` (`2/2`), and `next build --webpack` (`Next.js 16.5.3`). No public release, remote push, or MedNearby edits.
+Pre-M5 [023 R1–R6](specs/023-reception-followup.md) implemented locally. See [evidence](IMPLEMENTATION.md) for the live blind trial, session verification and remaining pilot checks. M5 has not started.
 
-**Next task** · Independent architectural and security review of M1, then **M2-01** in [TASKS](TASKS.md) (`P07`. Operation receipts, lookup, audit, and outbox boundaries). Do not start M2 before review sign-off.
+**Current state** - M4-01 and M4-02 implemented locally on 0015_finance. See [payment policy](specs/020-payment-policy.md) and [finance API](specs/021-finance-api.md). See [staff workflows](specs/019-workflows.md). See [session changes](specs/018-session-changes.md). See [queue contract](specs/017-queue.md), [API](docs/API.md), [evidence](IMPLEMENTATION.md) and [M2-03 review closure](docs/M2_03_REVIEW.md). Mistaken-call correction is disabled pending approval of [016](specs/016-mistaken-call.md). Synthetic data only. Changes are uncommitted.
+
+**Usability before M5** - See [022](specs/022-staff-usability.md) for the staff trial script. Automated checks cannot verify ease for first-time users.
+
+**Next planned technical task** - M5-01. Review P08 and run the capacity, monitoring, restore and incident exercises. Synthetic payments only. Human usability and production load tests remain open. Do not commit or push without authorization.
 
 ## Start a session
 
@@ -18,6 +22,8 @@ Keycloak is the working provider. Configure an environment-specific realm and ru
 ## Copyable agent prompt
 
 > Open HANDOFF.md and follow its reading order. Work on the next eligible task in TASKS.md only. Follow the referenced contracts and DEFINITION_OF_DONE.md. Report actual evidence, unresolved issues and the next task. Update the task status, evidence log and handoff before stopping.
+
+> Include this paragraph verbatim in every implementation prompt. Preserve every specified control in every environment. Never simulate assurance with profile attributes, constant claims, fake sessions, fallbacks or disabled checks. Never weaken tests or redefine acceptance to fit a result. Test the real boundary with both success and denial evidence. A visible screen alone proves no access control. Label mocks, virtual devices, skipped tests and unverified claims. Preserve other processes, data and secrets. Bind development services to loopback. If blocked, record the precise unmet case and evidence, keep it blocked and continue independent work. Require independent review before advancing.
 
 ## End-of-session update
 

@@ -1,5 +1,7 @@
 # Task queue
 
+Pre-M5 [023 R1–R6](specs/023-reception-followup.md) implemented locally. See [evidence](IMPLEMENTATION.md) for the live blind trial, session verification and remaining pilot checks. M5 has not started.
+
 Read one row at a time. All tasks start TODO. Use ACTIVE, BLOCKED or DONE with evidence in [IMPLEMENTATION](IMPLEMENTATION.md). Choose the first TODO whose dependencies are DONE unless the user sets a different priority. Work on one task per handoff. Split a row into named subtasks before implementation if it cannot be reviewed independently. Never mark a whole milestone complete from one task.
 
 References use [product IDs](PRD.md), [A cases](specs/001-acceptance.md) and [T cases](docs/TEST_STRATEGY.md). Consult [security](docs/SECURITY.md), [data integrity](docs/DATA_INTEGRITY.md), [concurrency](docs/CONCURRENCY.md) and [recovery](docs/FAILURE_RECOVERY.md) whenever affected.
@@ -19,14 +21,14 @@ References use [product IDs](PRD.md), [A cases](specs/001-acceptance.md) and [T 
 | M1-02 | DONE | M1-01 | P02. Specified [specs/004-practitioners.md](specs/004-practitioners.md) (`PRC01`–`PRC06`). Implemented `0005_m1_practitioners` and `app/modules/practitioners/`. Verified upgrade/downgrade/upgrade, `ruff`, `mypy`, rejected unverified/suspended/duplicate links, and doctor fee omission (`S03`). |
 | M1-03 | DONE | M1-02 | P02. Specified [specs/005-scheduling.md](specs/005-scheduling.md) (`SCH01`–`SCH06`). Implemented `0006_m1_scheduling` (`btree_gist` cross-tenant overlap exclusion, `FORCE RLS`, `session_places`) and `app/modules/scheduling/`. Verified upgrade/downgrade/upgrade, `ruff`, `mypy`, A03 overlap race, A04 breaks/leave, and T14 guards. |
 | M1-04 | DONE | M1-01 | P03. Specified [specs/006-patients.md](specs/006-patients.md) (`PAT01`–`PAT05`). Implemented `0007_m1_patients` (`FORCE RLS`, phone-or-reason check, non-unique phone) and `app/modules/patients/` (India `+91` normalization, masked phones, wildcard rejection, safe audit). Verified upgrade/downgrade/upgrade, `ruff`, `mypy`, 25/25 backend tests, and frontend lint/typecheck/build. |
-| M2-01 | TODO | M1-03, M1-04 | P07. Implement operation receipts, lookup, audit and outbox boundaries. Verify T05–T07. |
-| M2-02 | TODO | M2-01 | P04. Implement slot and token reservations. Verify A06–A09, A15, T01, T03–T05 and T22 against PostgreSQL. |
-| M2-03 | TODO | M2-02 | P04. Integrate desk booking, fee review and uncertain response handling. Demonstrate T07 and A16 booking flow. |
-| M3-01 | TODO | M2-03 | P05. Check-in, queue, delay and doctor actions. Specify mistaken-call confirmation first. Verify A10–A11 and T15. |
-| M3-02 | TODO | M3-01 | P05. Cancellation, moves, pause and closure. Verify A12–A13, T02, T08 and interruption cases. |
-| M3-03 | TODO | M3-02 | P05. Complete desk and doctor screens. Run A16 and visual, keyboard and access review. |
-| M4-01 | TODO | M3-03 | P06. Desk collections and owner reversals. Use synthetic transactions. Verify A14 and T17. |
-| M4-02 | TODO | M4-01 | P06. Local-day reports and reconciliation. Verify posting boundaries, immutable history and restricted access. |
+| M2-01 | DONE locally, review pending | M1-03, M1-04, M1-R and M1-UI review | P07. Implement operation receipts, lookup, audit and outbox boundaries. See [011](specs/011-desk-recovery.md) for T05a-T07a. Appointment cases remain open for M2-02/03. Verify T05–T07. |
+| M2-02 | DONE locally | M2-01 | P04. Implemented [slot and token reservations](docs/M2_BOOKING_REVIEW.md). Verify A06–A09, A15, T01, T03–T05 and T22 against PostgreSQL. |
+| M2-03 | DONE locally, review fixes verified | M2-02 | P04. [Desk booking](specs/015-desk-booking.md) with fee review, conflict recovery and timed B05. See [T07 and A16 evidence](IMPLEMENTATION.md). |
+| M3-01 | DONE locally | M2-03 | P05. [Queue and doctor actions](specs/017-queue.md) checked against A10–A11 and T15. [Mistaken-call correction](specs/016-mistaken-call.md) remains disabled pending approval. |
+| M3-02 | DONE locally | M3-01 | [P05](specs/018-session-changes.md). Cancellation, moves, pause and closure. Verify A12–A13, T02, T08 and interruption cases. |
+| M3-03 | DONE locally | M3-02 | [P05 staff workflows](specs/019-workflows.md). A16, keyboard, role access and live handoff verified locally. |
+| M4-01 | DONE locally | M3-03 | [P06 policy](specs/020-payment-policy.md), desk collections and owner reversals. Synthetic only. Verify A14, A17 and T17. |
+| M4-02 | DONE locally | M4-01 | P06. Local-day reports, configurable doctor splits and reconciliation under A17. Verify posting boundaries, immutable history and restricted access. |
 | M5-01 | TODO | M4-02 | P08. Run [capacity](docs/SCALABILITY.md), [monitoring](docs/OBSERVABILITY.md), restore and incident exercises. Record T18–T20 and unresolved risks. |
 | M5-02 | TODO | M5-01 | P08. Review [privacy](docs/PRIVACY.md), independent access review, all enabled A and T cases and rollback evidence. Issue readiness decision only. No deployment. |
 
@@ -43,3 +45,20 @@ Future public checkout and gateway work is outside this queue. T23–T28 stay de
 ## M0-R · Reopened before M1
 
 [Remediation R01–R08](specs/003-remediation.md) takes precedence over the earlier DONE labels on M0-06 through M0-09. Local implementation complete. See [evidence and outstanding deployment checks](docs/M0_REMEDIATION.md).
+
+## M1-R and M1-UI
+
+DONE locally. Review sign-off required before M2. See [evidence](IMPLEMENTATION.md). [MR01–MR12 and staff workflows](specs/007-m1-remediation.md).
+
+## M1-LOCAL
+
+| Task | State | Needs | Deliverable and exit evidence |
+|---|---|---|---|
+| M1-LOCAL | DONE | M1-R | [specs/008-local-development.md](specs/008-local-development.md) (`LD01`–`LD10`). Local Keycloak `26.8.4` (`clinic-local`, `platform-local`), idempotent synthetic demo seeder (`clinic_dev` only; 2 orgs, 4 branches, 1 op, 10 doctors, 56 patients), PowerShell scripts, [docs/LOCAL_DEVELOPMENT.md](docs/LOCAL_DEVELOPMENT.md), and live Playwright E2E across all 4 roles (`4/4` pass). |
+
+M1-LOCAL-R DONE locally · LD10–LD13 before M2. See specs/008-local-development.md.
+M1-LOGIN DONE locally · L01–L04 per specs/009-login.md.
+M1.5 W01–W08 implemented locally, independent review and hardware checks pending before M2. See specs/010-workspaces.md.
+
+## Priority before M2-02
+M1.6 DONE locally PA01-06 [Platform administration](specs/012-platform.md). Then M1.7 DONE locally SD01-03, SD04 deferred until M2-02 [Demo scale](specs/013-demo-scale.md). User requested both ahead of reservations.
