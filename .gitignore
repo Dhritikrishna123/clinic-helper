@@ -33,3 +33,12 @@ Thumbs.db
 next-env.d.ts
 playwright-report/
 test-results/
+
+# Local development runtime secrets and rendered Keycloak imports
+infra/keycloak/runtime/
+infra/keycloak/theme/login/*.ftl
+infra/keycloak/theme/login/resources/js/
+infra/keycloak/theme/login/resources/*.woff2
+infra/keycloak/theme/login/resources/practice.svg
+.dev-pids.json
+.dev-logs/
