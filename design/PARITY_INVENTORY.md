@@ -1,6 +1,6 @@
 # MedNearby UI parity inventory
 
-Inspected read-only at `C:\Code\med-nearby\Nearby` revision **`df86a05`** (2026-12-26). No files in MedNearby were modified.
+Reviewed the MedNearby frontend in `Nearby/` at revision **`df86a05`** (2026-12-26). No files in MedNearby were modified.
 
 ## Reference baseline (`Nearby/package.json`)
 

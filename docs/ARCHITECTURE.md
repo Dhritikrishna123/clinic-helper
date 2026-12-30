@@ -2,7 +2,7 @@
 
 ## Runtime
 
-Next.js App Router and TypeScript client → versioned FastAPI HTTP API → PostgreSQL. SQLAlchemy 2 and Alembic own persistence. Pydantic schemas produce OpenAPI and generated TypeScript clients. Use one deployable API with domain modules. Add Redis and workers for measured caching or delivery needs. Appointments must work without a queue broker. Start with bounded polling for the live desk and refresh immediately after writes.
+Next.js App Router and TypeScript client → versioned FastAPI HTTP API → PostgreSQL. SQLAlchemy 2 and Alembic own persistence. Pydantic schemas produce OpenAPI and generated TypeScript types. Use one deployable API with domain modules. Add Redis and workers for measured caching or delivery needs. Appointments must work without a queue broker. Start with bounded polling for the live desk and refresh immediately after writes.
 
 ## Data ownership
 

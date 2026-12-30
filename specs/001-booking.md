@@ -1,6 +1,6 @@
 # 001 · Appointment desk
 
-Baseline 0.2 implements the scope of P01–P08 in the [PRD](../PRD.md). See [acceptance cases](001-acceptance.md).
+Baseline 0.2 implements the scope of P01–P08 in the [PRD](../docs/PRD.md). See [acceptance cases](001-acceptance.md).
 
 ## S1 · Prepare the day
 

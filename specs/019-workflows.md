@@ -8,4 +8,4 @@ W03-Focus. Keyboard alone opens queue, reviews and confirms, dismisses with Esca
 
 Acceptance. Exercise reception check-in through doctor call and completion using real PostgreSQL HTTP and separate role credentials. Browser fixtures must drive both roles by keyboard and verify hidden forbidden actions, focus, scope loss and responsive presentation. Add delayMinutes to the existing desk response and require the active branch for schedule and team reads as for availability. No new grants, migrations or lock changes planned.
 
-Revision 023. See [reception follow-up](../specs/023-reception-followup.md) for R1–R5. Explicit staff activity can renew idle time without treating polling as activity. Branch visit history and desk receipts use existing role boundaries.
+Revision 023. See [reception follow-up](023-reception-followup.md) for R1–R6. Explicit staff activity can renew idle time without treating polling as activity. Branch visit history and desk receipts use existing role boundaries.

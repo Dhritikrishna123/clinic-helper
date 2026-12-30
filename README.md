@@ -1,45 +1,43 @@
-# Clinic Management
+# Clinic Desk
 
-[M1 remediation and staff workflows](specs/007-m1-remediation.md) take precedence where earlier M1 requirements conflict.
+Clinic Desk helps outpatient clinics and pharmacies schedule visiting doctors. Receptionists book patients by time or token, doctors manage their assigned queues, and owners reconcile manually recorded fees across branches.
 
+**Development status** · Staff workflows through M4 are implemented. Use synthetic data only. [M5 readiness checks](docs/TASKS.md) are still open. This repository has no production deployment or approval for real patient data.
 
-An independent outpatient scheduling SaaS for clinics and pharmacies hosting visiting doctors. Working name only. The first release lets a receptionist answer a call, find the right patient, reserve a place and run today's queue with the doctor.
+[Local setup](docs/LOCAL_DEVELOPMENT.md) · [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
-**Status** Development baseline M0-R. See [setup and verification](docs/M0_REMEDIATION.md). The product direction is standalone first, optional MedNearby integration later.
+## What staff can do
 
-## Continuing with another coding agent
+| Role | Typical workflow |
+| --- | --- |
+| Receptionist | Find or register a patient, book a visit, check in an arrival, move or cancel a booking and print a payment receipt. |
+| Doctor | View assigned sessions, call the next patient, update delays and finish consultations. |
+| Clinic owner | Manage staff and visiting hours, configure payment policies and doctor shares, approve refunds and review reports. |
+| Platform operator | Review access requests and administer organizations through a separate portal. |
 
-Start at [HANDOFF](HANDOFF.md). Use [CONTEXT](CONTEXT.md) for a short overview and [TASKS](TASKS.md) to select one assignment. Follow [CODING_STANDARDS](CODING_STANDARDS.md), [PROJECT_STRUCTURE](PROJECT_STRUCTURE.md) and [DEFINITION_OF_DONE](DEFINITION_OF_DONE.md). These guides organize the existing specifications. The booking engine and patient workflows are still pending.
+The app records payments and refunds handled outside the app. It does not move money. Public self-booking, automated reminders and prescription management are outside the current release.
 
-## Reading order
+## Run locally
 
-1. [Decision record](docs/DECISIONS.md) distinguishes user constraints from working assumptions.
-2. [Product requirements](PRD.md) define buyers, access and release boundaries.
-3. [Booking specification](specs/001-booking.md) and [identity specification](specs/002-identity.md) define the first complete workflows.
-4. [Architecture](docs/ARCHITECTURE.md) and [API contract](docs/API.md) define ownership and transactions.
-5. [Design](design/DESIGN.md) and [integration](docs/MEDNEARBY.md) keep both products compatible.
-6. [Booking acceptance](specs/001-acceptance.md), [identity acceptance](specs/002-acceptance.md), and [delivery plan](IMPLEMENTATION.md) connect requirements to tests.
+Use PowerShell on Windows with Git, Python 3.12, Node.js 22, Docker Desktop running Linux containers, and Chrome or Edge. Run these commands from the repository root on a private development machine.
 
-Read [AGENTS.md](AGENTS.md) before changes. Start development with M0. Product scope lives here even when a MedNearby document describes a different release.
+```powershell
+py -3.12 -m venv backend/.venv
+backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.lock
+backend/.venv/Scripts/python.exe -m pip install --no-deps -e ./backend
+npm.cmd ci --prefix frontend
+./scripts/dev-start.ps1
+```
 
-## Engineering requirements · 0.2
+Open [the staff portal](http://localhost:3000/en) or [platform administration](http://localhost:3000/en/admin). For a first walkthrough, use `reception.sunrise` and the generated `DEMO_USER_PASSWORD` in `infra/.env.local`. Follow the [enrollment instructions](docs/LOCAL_DEVELOPMENT.md#sign-in). Never share a demo password or personal passkey.
 
-Read these before implementation. The desk uses immediate confirmation. Public checkout holds are specified for a later release and disabled for the pilot.
+Check [API readiness](http://127.0.0.1:8000/health/ready) if the app does not load. Run `./scripts/dev-stop.ps1` to stop the local stack and preserve its volumes.
 
-| Question | Contract |
-|---|---|
-| Who wins the last slot and how long can a request wait? | [Concurrency](docs/CONCURRENCY.md) |
-| What must always remain true in PostgreSQL? | [Data integrity](docs/DATA_INTEGRITY.md) |
-| How do we recover from an unknown commit or outage? | [Failure recovery](docs/FAILURE_RECOVERY.md) |
-| Who may see or change each record? | [Security](docs/SECURITY.md) |
-| What data may we collect and retain? | [Privacy](docs/PRIVACY.md) |
-| How much load must we simulate? | [Scalability](docs/SCALABILITY.md) |
-| Which signals trigger action? | [Observability](docs/OBSERVABILITY.md) |
-| What evidence gates each milestone? | [Test strategy](docs/TEST_STRATEGY.md) |
+## How a booking works
 
-Timing, load, retention and rate-limit values are provisional engineering targets. No runtime guarantees have been verified.
-See [M1.5 workspace flows](specs/010-workspaces.md) for current entry points, enrollment, branch selection and account controls.
+The Next.js frontend sends requests through the same-origin API proxy. FastAPI checks the active branch and role, then reserves inventory in PostgreSQL. A selected time is provisional until confirmation succeeds. If the response is lost, the desk checks the original operation before retrying.
 
-See [platform administration](specs/012-platform.md) and [synthetic scale fixtures](specs/013-demo-scale.md) before continuing booking.
-
-See [M2-02 direct reservations](specs/014-desk-reservations.md) and [isolated contention checks](docs/LOCAL_DEVELOPMENT.md).
+- [Architecture](docs/ARCHITECTURE.md) and [repository layout](docs/PROJECT_STRUCTURE.md)
+- [Booking concurrency](docs/CONCURRENCY.md) and [recovery](docs/FAILURE_RECOVERY.md)
+- [HTTP API](docs/API.md) and [OpenAPI snapshot](contracts/openapi.json)
+- [Verification results and limitations](docs/IMPLEMENTATION.md)

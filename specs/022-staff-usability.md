@@ -12,4 +12,4 @@ U4. Show the selected weekday and date in clinic time, marking Today only on the
 
 U5. Fit search, new patient fields and Save in the booking panel at 1280×800 and 390×844 with ordinary text size. Keep controls reachable by scrolling on smaller screens or at high zoom. After a ten-digit phone search, offer explicit reuse only when the phone field is empty and no recovery is pending. Never copy automatically or overwrite typed data. Keep the no-phone option and separate booking confirmation. Verify keyboard access, recovery, date navigation and viewport fit.
 
-Revision 023. See [reception follow-up](../specs/023-reception-followup.md) for R1–R5. Explicit staff activity can renew idle time without treating polling as activity. Branch visit history and desk receipts use existing role boundaries.
+Revision 023. See [reception follow-up](023-reception-followup.md) for R1–R6. Explicit staff activity can renew idle time without treating polling as activity. Branch visit history and desk receipts use existing role boundaries.

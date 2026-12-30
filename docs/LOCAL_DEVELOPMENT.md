@@ -1,6 +1,9 @@
-# Local development guide (M1-LOCAL)
+# Local development
 
-This guide runs the standalone M1 Clinic Management stack locally on Windows with:
+Follow the [first-time installation steps](../README.md#run-locally) before using these scripts. Run PowerShell at the repository root. The launcher requires the Python virtual environment and the frontend dependencies to render the Keycloak login theme. It creates missing environment files, migrates the development database and seeds synthetic data. Existing environment files are preserved.
+
+## Local services
+
 - **PostgreSQL 16.6** (`clinic_dev` on `127.0.0.1:5432`, separate from `clinic_test` on `127.0.0.1:5433`)
 - **Keycloak 26.8.4** (`http://localhost:8080`, isolated realms `clinic-local` and `platform-local`)
 - **FastAPI backend** (`http://127.0.0.1:8000`, `--no-access-log`)
@@ -29,6 +32,15 @@ This guide runs the standalone M1 Clinic Management stack locally on Windows wit
 | Idempotent reseed of `clinic_dev` (no duplicates) | `.\scripts\dev-reseed.ps1` |
 | Reset `clinic_dev` data only and reseed | `.\scripts\dev-reset.ps1 -ConfirmReset` |
 
+## First walkthrough
+
+1. Sign in as reception using the instructions below. Choose a doctor with available times. If today's visits have ended, select the next day.
+2. Select **Book** and search for a synthetic patient. Confirm the name and birth year before choosing a time or token.
+3. Confirm the booking. Open **Queue** for today or **Appointments** for a future date to review the visit.
+4. Open **Patients**, find that same patient and choose **View visits**. Verify the appointment matches the date and doctor.
+
+If startup fails, check Docker Desktop, then the local ports and ignored logs in `.dev-logs/`. Do not post raw logs. Use the stop script before restarting. Resetting the database destroys local records and is unnecessary for a normal restart.
+
 ## Synthetic demo accounts
 
 The generated password for all local demo users is stored in your gitignored **`infra/.env.local`** under `DEMO_USER_PASSWORD`. Never commit `.env.local` or `backend/.env`.
@@ -55,7 +67,7 @@ Use http://localhost:3000/en in a WebAuthn-capable browser. Keep the localhost h
 
 New enrollment alone cannot open a clinic session. If prompted, return to sign in. Use a fresh code after setting up an authenticator. For direct login, select the passkey in the browser or system dialog. Keep personal keys off shared reception computers. No password-only recovery. The device label is an inline field, so the browser never needs a JavaScript prompt. Use Chrome or Edge if an embedded webview cannot run the OS passkey ceremony.
 
-The local launch script uses the new clinic_kc_methods volume. Old volumes remain available but keys from earlier realms require new enrollment. Local passwords are shared for demo bootstrap only. Anyone with the password could claim an unenrolled demo account. Use synthetic data on a private machine.
+The launch script uses the persistent local Keycloak volume. Old volumes remain available but keys from earlier realms require new enrollment. Local passwords are shared for demo bootstrap only. Anyone with the password could claim an unenrolled demo account. Use synthetic data on a private machine.
 
 The script prepares the Keycloak theme using the pinned distribution, frontend fonts and practice.svg before startup. Editable files are under infra/keycloak/theme and scripts/render-login.py. Generated files are ignored. Login method scopes request a flow only. Signed execution evidence determines strength. Production D17 and the generic provider sign-in remain separate.
 
@@ -73,7 +85,7 @@ The local workspace realm uses a fresh persistent volume. Previous volumes remai
 
 Sign in as `op.local` through the admin portal. Choose Overview to search organizations, review counts or pause appointment access for all branches of a clinic. Use New clinic for manual provisioning, Requests for submitted applications and Verification for the practitioner directory. Check identity and registration before changing a doctor's status. Security lists active clinic accounts by opaque ID and the latest 25 platform events. End sessions only after checking the full account ID. Affected users can authenticate again. Administrative changes require a recent passkey login. If prompted, sign out and sign back in.
 
-M1.7 supplies 10 organizations, 20 branches, 50 verified doctors, 30 reception accounts and 2,000 synthetic patients. Additional staff are database fixtures. Only the Keycloak accounts listed above have interactive demo sign-ins. Each branch starts with 100 patients. Search for Demo or a local reference like `PT-SM0015`. The visiting doctor still works across organizations. Session counts change as the calendar advances. Visit history will arrive after M2-02.
+M1.7 supplies 10 organizations, 20 branches, 50 verified doctors, 30 reception accounts and 2,000 synthetic patients. Additional staff are database fixtures. Only the Keycloak accounts listed above have interactive demo sign-ins. Each branch starts with 100 patients. Search for Demo or a local reference like `PT-SM0015`. The visiting doctor still works across organizations. Session counts change as the calendar advances. Open **Patients → View visits** to see up to 20 visits for a selected patient at the active branch. Fresh patients have no history until a booking is made.
 
 The seeder runs inside one transaction on clinic_dev. Existing fixture IDs are preserved. A first-run audit marker guards the local superadmin grants. Reseeding preserves revoked grants and paused features. The larger seed has no automatic data downgrade. Preserve a snapshot before adopting it on any non-disposable local database.
 
@@ -115,8 +127,8 @@ For keyboard checks start on Schedule. Tab to Queue and press Enter. The close c
 
 ## M4 · Manual desk payments
 
-Use synthetic visits and simulated external attestations only. Owners can configure Payments → Settings. Pick a clinic default, override individual branch fields or select an engagement under Doctor compensation. Reauthenticate for a fresh owner session if step-up is required. For a ₹500 visit, a 70% doctor share allocates ₹350 on the later of collection and completion.
+Use synthetic visits and simulated external attestations only. Owners can configure Payments → Settings. Pick a clinic default, override individual branch fields or select an engagement under Doctor’s share. Reauthenticate for a fresh owner session if step-up is required. For a ₹500 visit, a 70% doctor share allocates ₹350 on the later of collection and completion.
 
-Open Queue → Payment due or use Payments → Desk on the visit date. Verify receipt before recording. Requests require a reason. If evidence is enabled include a synthetic reference such as REF-1234. Owner approval and claiming precede one manual handover. Never repeat uncertain handovers. Freeze and reconcile first. A confirmed prior return is the only reason to resume. The owner Report uses posting day for money and service day for visits. No gateway, payout or settlement sign-off.
+Select **Queue → Collect payment** or open **Payments** on the visit date. Owners choose the Desk tab. Verify receipt before recording. Requests require a reason. If evidence is enabled include a synthetic reference such as REF-1234. Owner approval and claiming precede one manual handover. Never repeat uncertain handovers. Freeze and reconcile first. A confirmed prior return is the only reason to resume. The owner Report uses posting day for money and service day for visits. No gateway, payout or settlement sign-off.
 
 The disposable -Booking smoke now runs the M4 cash and refund path with separate reception and owner contexts. Backend tests/security/test_finance.py and test_postings.py require the isolated clinic_test database. Migration 0015 refuses rollback with preserved policy, ledger or booked terms. Roll forward on populated environments.

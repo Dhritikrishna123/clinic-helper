@@ -15,9 +15,9 @@ Example pilot day: a visiting physician has 20 tokens between 17:00 and 20:00. S
 | P03 | Reception finds or creates a patient, including family members sharing one phone. | A05 |
 | P04 | Reception books phone and walk-in visits against one availability pool. | A06–A09 |
 | P05 | Desk manages arrivals, delays, cancellation, rescheduling and no-shows. Doctor calls and completes visits. | A10–A13 |
-| P06 | [Configurable manual payments](specs/020-payment-policy.md), owner-controlled refunds and optional doctor splits. Owner sees branch and doctor totals for a local day. | A14, A17 |
+| P06 | [Configurable manual payments](../specs/020-payment-policy.md), owner-controlled refunds and optional doctor splits. Owner sees branch and doctor totals for a local day. | A14, A17 |
 | P07 | Staff actions are attributable, restricted by location and recoverable after retries. | A01, A02, A08, A15 |
-| P08 | All enabled channels share capacity. Bound lock waits, protect tenant data, recover unknown outcomes and detect failures. | [T01–T28 by release](docs/TEST_STRATEGY.md) |
+| P08 | All enabled channels share capacity. Bound lock waits, protect tenant data, recover unknown outcomes and detect failures. | [T01–T28 by release](TEST_STRATEGY.md) |
 
 ## Access boundaries
 
@@ -33,7 +33,7 @@ Pilot stores administrative visit history only. Exclude diagnoses, clinical note
 
 ## Release path
 
-The first self-service release adds a clinic URL, verified public profiles, phone verification, patient-authorized family booking, five-minute capacity holds, cancellation rules and private queue status. Apply [hold rules](docs/CONCURRENCY.md) and [abuse controls](docs/SECURITY.md). Complete consent, delegation and notification delivery contracts before public launch. A later marketplace can list opted-in practices. OPD charting and settlements advance separately.
+The first self-service release adds a clinic URL, verified public profiles, phone verification, patient-authorized family booking, five-minute capacity holds, cancellation rules and private queue status. Apply [hold rules](CONCURRENCY.md) and [abuse controls](SECURITY.md). Complete consent, delegation and notification delivery contracts before public launch. A later marketplace can list opted-in practices. OPD charting and settlements advance separately.
 
 ## Pilot evaluation
 

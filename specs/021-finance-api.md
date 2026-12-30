@@ -8,4 +8,4 @@ Owner GET payments/settings returns {version:number,clinic:Policy,branch:Partial
 
 Acceptance includes payment check-in reminders in Queue, before/after prompts, keyboard Payments tab, owner-only Settings and Report, no doctor financial requests. Use existing tokens and focus controls. No external payment. All settings effective on save for new visits. Current methods/approval controls rechecked, snapshots retain tracking, timing and splits. Recheck visit version using a separate appointmentVersion field on every visit write, returned in Visit. Reject concurrent care change.
 
-Revision 023. See [reception follow-up](../specs/023-reception-followup.md) for R1–R5. Explicit staff activity can renew idle time without treating polling as activity. Branch visit history and desk receipts use existing role boundaries.
+Revision 023. See [reception follow-up](023-reception-followup.md) for R1–R6. Explicit staff activity can renew idle time without treating polling as activity. Branch visit history and desk receipts use existing role boundaries.

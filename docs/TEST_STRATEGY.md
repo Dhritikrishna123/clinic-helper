@@ -1,6 +1,6 @@
 # Verification plan
 
-Revision 0.2 · All tests pending. This extends [A01–A16](../specs/001-acceptance.md). A case passes only with evidence of response, durable state and absence of unauthorized data or duplicate side effects.
+See the [evidence log](IMPLEMENTATION.md) for completed checks and remaining release gates. This plan extends [A01–A16](../specs/001-acceptance.md). A case passes only with evidence of response, durable state and absence of unauthorized data or duplicate side effects.
 
 ## Harness and gates
 

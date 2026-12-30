@@ -3,16 +3,16 @@
 [M1 remediation and staff workflows](../specs/007-m1-remediation.md) take precedence where earlier M1 requirements conflict.
 
 
-Proposed v1. Generate the executable schema during M0 and compare it with this document. Use camelCase JSON, ISO 8601 timestamps with offsets and opaque string IDs. All scoped routes use /api/v1/organizations/{orgId}/branches/{branchId} as prefix. Resolve permissions independently of path input.
+Consult the [OpenAPI snapshot](../contracts/openapi.json) for implemented route names and schemas. Later milestone sections below refine the initial contract. Use camelCase JSON, ISO 8601 timestamps with offsets and opaque string IDs. All scoped routes use /api/v1/organizations/{orgId}/branches/{branchId} as prefix. Resolve permissions independently of path input.
 
 | Route under prefix | Fields or result |
 |---|---|
-| GET /desk?date=YYYY-MM-DD | Branch-local sessions, counts, queue and versions filtered by role |
+| GET /desk?day=YYYY-MM-DD | Branch sessions and availability filtered by role. Load queue items separately. |
 | POST /patients/search | Body includes query and optional cursor. Return scoped candidates and nextCursor. |
 | POST /patients | displayName, phone or noPhoneReason, optional birthYear. Return patientId. |
 | POST /engagements | practitionerId, feePaise, defaultMode. Require owner and verified link. |
 | POST /sessions | engagementId, startsAt, endsAt, breaks, capacity, mode, slotMinutes when applicable |
-| PATCH /sessions/{id} | expectedVersion, delayMinutes or status. Enforce S1. |
+| PATCH /sessions/{id} | Change session status with expectedVersion. Use the queue for delays. |
 | GET /sessions/{id}/availability | Remaining capacity and available slot starts, no patient details |
 | POST /appointments | patientId, sessionId, source, optional slotStart, expectedFeePaise |
 | POST /appointments/{id}/transitions | expectedVersion, targetStatus, reason when needed |
@@ -23,6 +23,12 @@ Proposed v1. Generate the executable schema during M0 and compare it with this d
 | GET /payments/report?day=YYYY-MM-DD | owner only, active branch, service and posting totals |
 
 Provisioning, identity callbacks, practitioner verification, invitations, templates and leave need detailed contracts in M0–M1 before their implementation. No anonymous pilot routes for patient data.
+
+## Session activity and patient history
+
+- POST `/api/v1/context/activity` accepts an authenticated foreground activity signal with the current CSRF proof and trusted origin. Success returns 204. Context polling does not renew idle time.
+- POST `/patients/visits` under the active branch accepts a JSON body with `patientId`. Owners and receptionists can retrieve up to 20 visits ordered by service day and booking time, newest first. Results include cancelled and rescheduled appointments and any available receipt details. Access is audited.
+- Payment listings include `serviceDay` and nullable `collectedAt`. Use full identifiers for requests. Short labels are display aids.
 
 ## Write semantics
 
@@ -102,4 +108,4 @@ GET desk?day=YYYY-MM-DD includes integer delayMinutes in each session. The estim
 
 Follow [021](../specs/021-finance-api.md) and D33 for all reads, postings, settings and report fields. The visit endpoint handles collection through reversal. Never resend under a new key after a lost response. Query the scoped visit and retry only the original body and key while unresolved. Use separate keys for each review decision. The queue paymentHint is for desk and owner only. Use the ledger for authoritative balances. Active assignments and policies can change between renders.
 
-Revision 023. See [reception follow-up](../specs/023-reception-followup.md) for R1–R5. Explicit staff activity can renew idle time without treating polling as activity. Branch visit history and desk receipts use existing role boundaries.
+Revision 023. See [reception follow-up](../specs/023-reception-followup.md) for R1–R6. Explicit staff activity can renew idle time without treating polling as activity. Branch visit history and desk receipts use existing role boundaries.

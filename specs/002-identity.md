@@ -218,4 +218,4 @@ All eight questions below are recorded as **Working** decisions in [docs/DECISIO
 | 7 | Local dev & CI testing | Deterministic RS256 mock OIDC issuer in test harness (no external network access). | D19 |
 | 8 | Cookie & domain topology | Single same-site origin proxy (`/api/v1/*` → FastAPI) for `__Host-` cookies, `SameSite=Lax`, no wildcard CORS. | D19 |
 
-Revision 023. See [reception follow-up](../specs/023-reception-followup.md) for R1–R5. Explicit staff activity can renew idle time without treating polling as activity. Branch visit history and desk receipts use existing role boundaries.
+Revision 023. See [reception follow-up](023-reception-followup.md) for R1–R6. Explicit staff activity can renew idle time without treating polling as activity. Branch visit history and desk receipts use existing role boundaries.

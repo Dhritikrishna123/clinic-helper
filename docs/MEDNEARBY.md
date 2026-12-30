@@ -1,6 +1,6 @@
 # MedNearby compatibility plan
 
-Reference checkout C:\Code\med-nearby. Reviewed Nearby at df86a05 and Nearby-Backend at b48738d. Recheck current revisions before extracting code. The PRD section 6.15 and backend phase 10c are plans. The inspected Prisma schema lacks persisted Store, Branch and Appointment models. Avoid dependencies on unimplemented endpoints.
+Reviewed the MedNearby frontend (Nearby) at df86a05 and Nearby-Backend at b48738d. Recheck current revisions before extracting code. The PRD section 6.15 and backend phase 10c are plans. The inspected Prisma schema lacks persisted Store, Branch and Appointment models. Avoid dependencies on unimplemented endpoints.
 
 ## Mapping
 

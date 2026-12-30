@@ -5,7 +5,7 @@ Apply to each task. A checked item requires evidence. If a check is irrelevant e
 ## All tasks
 
 - [ ] Identify task ID, prerequisites, applicable requirements, acceptance cases and files changed.
-- [ ] Review the diff against the requested scope. Preserve unrelated work and record changed decisions in [DECISIONS](docs/DECISIONS.md).
+- [ ] Review the diff against the requested scope. Preserve unrelated work and record changed decisions in [DECISIONS](DECISIONS.md).
 - [ ] Confirm no secrets, real patient data, production actions or accidental MedNearby edits.
 - [ ] Record checks and results in [IMPLEMENTATION](IMPLEMENTATION.md). Update [TASKS](TASKS.md) and [HANDOFF](HANDOFF.md) together.
 
@@ -25,7 +25,7 @@ Apply to each task. A checked item requires evidence. If a check is irrelevant e
 
 ## Milestone gate
 
-Reconcile every task with the [delivery plan](IMPLEMENTATION.md) and [test gates](docs/TEST_STRATEGY.md). Record skipped cases with scope and reason. A milestone stays pending if required evidence is missing. A passed milestone does not authorize production rollout.
+Reconcile every task with the [delivery plan](IMPLEMENTATION.md) and [test gates](TEST_STRATEGY.md). Record skipped cases with scope and reason. A milestone stays pending if required evidence is missing. A passed milestone does not authorize production rollout.
 
 ## Evidence template
 

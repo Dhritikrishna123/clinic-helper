@@ -11,7 +11,7 @@ Cross-ref: [A05](001-acceptance.md), [T09, T13, T16, T21](../docs/TEST_STRATEGY.
 - Patients are strictly local to `(orgId, branchId)`. No cross-branch or cross-organization deduplication or search (`I01`, `T09`).
 - **Phone is never unique and never merges patients.** Multiple family members may share one normalized phone (`A05`, `T16`).
 - Either `phone` or a non-empty `noPhoneReason` is required (`A05`). Enforced by both Pydantic validation and PostgreSQL CHECK constraint.
-- Birth year is optional (`1900..2100`). No clinical notes, diagnoses, prescriptions, or document uploads (`PRD.md`).
+- Birth year is optional (`1900..2100`). No clinical notes, diagnoses, prescriptions, or document uploads (`docs/PRD.md`).
 - **Doctor access:** Doctors have no general patient search/create capability (`S03`: `403 FORBIDDEN_CAPABILITY`).
 - **Anti-enumeration (`S05`, `T13`):** Reject empty, whitespace, `<2` char, or wildcard-only (`%`, `_`) search queries with `422`. Cap search results at 20. Return masked phone (`••••1234`) in search candidates.
 - **Safe audit (`O01`, `T21`):** Log `patient.created` (opaque `patientId`) and `patient.searched` with **zero** raw search queries, names, or phone numbers.

@@ -6,7 +6,7 @@ Scope: Make the existing M1 application runnable and usable locally with real Po
 ## Exclusions and strict boundaries
 
 - **No M2 features** (no appointment booking, holds, check-in, queue actions, payments, or reversals).
-- **No modifications** to `C:\Code\med-nearby`.
+- **No modifications** to the MedNearby checkout.
 - **No authentication bypasses**, fake session cookies, disabled CSRF, disabled PKCE, disabled token signature validation, or weakened PostgreSQL RLS / runtime roles.
 - **No production default changes.** Local-only Keycloak realm templates and generated `.env` files are strictly scoped to `ENVIRONMENT=development` and loopback (`127.0.0.1` / `localhost`).
 - **No deletion** of existing databases, Docker volumes, or user data during normal start/stop/reseed operations. `dev-reset.ps1` explicitly verifies the target database name is `clinic_dev` on loopback `127.0.0.1:5432` and requires `-ConfirmReset`.
