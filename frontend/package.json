@@ -6,8 +6,8 @@
   "scripts": {
     "test:scope": "node --test lib/api/scope.test.ts",
     "build": "next build --webpack",
-    "dev": "next dev",
-    "start": "next start",
+    "dev": "next dev -H 127.0.0.1",
+    "start": "next start -H 127.0.0.1",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test"

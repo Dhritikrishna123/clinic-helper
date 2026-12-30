@@ -1,0 +1,278 @@
+.booking {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(100%, 520px);
+  max-width: 100vw;
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: -12px 0 42px #0a373926;
+  overflow-wrap: anywhere;
+}
+.booking[open] {
+  display: flex;
+  flex-direction: column;
+}
+.booking::backdrop {
+  background: #0a273859;
+}
+body:has(.booking[open]) {
+  overflow: hidden;
+}
+.book-title,
+.book-footer,
+.book-summary,
+.book-person,
+.book-source,
+.booking h3,
+.booking .book-match {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.book-title,
+.book-footer,
+.book-summary,
+.book-person {
+  justify-content: space-between;
+}
+.book-title,
+.book-footer {
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.book-title h2 {
+  font-size: 24px;
+  letter-spacing: -0.7px;
+}
+.booking button {
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+}
+.booking .soft,
+.book-receipt svg {
+  color: var(--brand);
+}
+.book-title button {
+  padding: 8px;
+}
+.book-body {
+  overflow-y: auto;
+  min-height: 0;
+  padding: 12px 20px;
+  flex: 1;
+  overscroll-behavior: contain;
+}
+.booking small,
+.book-body div[aria-live] {
+  display: block;
+  color: var(--text-secondary);
+  font-size: 15px;
+  line-height: 1.4;
+}
+.book-summary {
+  padding: 10px 12px;
+  background: var(--surface-muted);
+  border-radius: 14px;
+  margin-bottom: 12px;
+}
+.booking strong {
+  font-size: 18px;
+  display: block;
+}
+.book-summary > strong {
+  color: var(--brand);
+  white-space: nowrap;
+}
+.booking .book-search {
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.book-search input {
+  min-height: 44px;
+}
+.booking .book-match {
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  border-bottom: 1px solid var(--border);
+  padding: 15px 6px;
+  border-radius: 8px;
+}
+.book-match svg {
+  color: var(--brand);
+  flex-shrink: 0;
+}
+.book-match span,
+.book-person > div,
+.book-search label {
+  min-width: 0;
+}
+.book-source {
+  border: 0;
+  padding: 0;
+  margin: 20px 0;
+  gap: 10px;
+}
+.book-source legend,
+.booking h3 {
+  font-weight: 600;
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+.book-source label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.book-source input {
+  accent-color: var(--brand);
+  width: 17px;
+  height: 17px;
+}
+.book-times {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.booking .book-times button {
+  padding: 8px 4px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.booking .book-times button[aria-pressed="true"] {
+  background: var(--brand);
+  color: var(--surface);
+}
+.book-footer {
+  border-top: 1px solid var(--border);
+  border-bottom: none;
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
+}
+.book-footer button,
+.book-person button {
+  flex-shrink: 0;
+}
+.booking :focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+.book-receipt {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 24px 8px;
+  text-align: center;
+}
+.book-receipt h3 {
+  font-size: 25px;
+}
+.book-receipt code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.book-receipt .solid,
+.booking .notice button {
+  margin-top: 16px;
+  width: 100%;
+}
+.booking .notice p {
+  margin-top: 8px;
+}
+@media (max-width: 600px) {
+  .booking {
+    width: 100vw;
+  }
+  .book-title,
+  .book-body,
+  .book-footer {
+    padding: 16px;
+  }
+  .book-footer {
+    flex-direction: column;
+    align-items: stretch;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .booking .book-search {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .booking .book-search button { padding-inline: 12px; }
+  .book-title h2 {
+    font-size: 21px;
+  }
+  .book-person {
+    flex-wrap: wrap;
+  }
+  .book-person button {
+    padding: 8px 12px;
+  }
+}
+
+.book-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.book-register {
+  padding: 12px 16px;
+  background: var(--surface-muted);
+  border-radius: 14px;
+}
+.book-register summary {
+  cursor: pointer;
+  color: var(--brand);
+  font-weight: 600;
+  line-height: 44px;
+}
+.book-register summary:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.book-register fieldset {
+  min-width: 0;
+}
+.book-register .entry {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 10px 12px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  margin: 8px 0 0;
+}
+.book-register .entry input { min-height: 44px; }
+.book-register .entry > button { grid-column: 1 / -1; }
+.book-register .patient-phone { min-width: 0; }
+.patient-phone button { width: 100%; padding-inline: 4px; margin-top: 4px; }
+.book-register p { margin: 0; }
+.booking .book-summary small { margin-top: 4px; }
+@media (max-width: 480px) {
+  .book-register { padding: 6px 10px 10px; }
+  .book-register .entry label { font-size: 14px; }
+  .book-register .entry input { padding-inline: 8px; }
+  .book-register .patient-phone,
+  .book-register .entry > label:last-of-type { grid-column: 1 / -1; }
+  .booking .book-body, .booking .book-title { padding: 10px 12px; }
+}
+@media (max-width: 360px) {
+  .book-register .entry, .booking .book-search { grid-template-columns: minmax(0, 1fr); }
+}

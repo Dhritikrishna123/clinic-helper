@@ -79,3 +79,14 @@ button,a{cursor:pointer}footer{justify-content:space-between;margin-top:24px;col
 .branches button:is(:hover,:disabled){color:var(--brand);border-color:var(--brand);background:var(--surface-muted)}
 @media(max-width:700px){main{padding:16px}article{grid-template-columns:1fr;border-radius:23px}aside{height:180px}.landscape{background-position:50% 69%}section{padding:30px 24px;min-height:350px}.logo{margin-bottom:30px}.primary{margin-top:22px}small{font-size:13px}}
 @media(prefers-color-scheme:dark){aside{filter:brightness(.78)}}
+.login-options{display:grid;gap:12px;min-width:0}
+.login-options .primary{margin-top:24px;gap:10px}
+.login-options .other-method{width:100%;justify-content:center;color:var(--text-primary);background:var(--surface);border:1px solid var(--border);border-radius:14px;min-height:52px;font-size:17px;font-weight:600;padding:9px 10px;line-height:1.25}
+.other-method:hover{border-color:var(--brand);background:var(--surface-muted)}
+.login-options details{margin-top:6px;font-size:16px;color:var(--text-secondary)}
+.login-options summary{cursor:pointer;color:var(--brand);font-weight:600;padding:8px 0;text-align:center}
+.login-options details p{font-size:16px;margin-top:6px}
+.add-key{color:var(--brand);font-weight:600}
+section:has(.login-options) .logo{margin-bottom:30px}
+section:has(.login-options) .platform-login{font-size:15px;font-weight:600;color:var(--text-secondary);margin:6px auto 0;padding:0 16px;border-radius:12px}
+@media(max-width:400px){.login-options .other-method{font-size:16px}article:has(.login-options) aside{height:130px}}
