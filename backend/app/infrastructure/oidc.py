@@ -42,10 +42,12 @@ class JwtOidcVerifier:
         *,
         expected_issuer: str,
         expected_audience: str,
+        require_local_webauthn: bool = False,
         phishing_resistant_acr: str = "urn:clinic:loa:phishing_resistant",
         standard_mfa_acr: str = "urn:clinic:loa:mfa",
     ) -> None:
         self.expected_issuer = expected_issuer
+        self.require_local_webauthn = require_local_webauthn
         self.expected_audience = expected_audience
         self.phishing_resistant_acr = phishing_resistant_acr
         self.standard_mfa_acr = standard_mfa_acr
@@ -90,7 +92,17 @@ class JwtOidcVerifier:
         ) and claims.get("azp") != self.expected_audience:
             raise AppError("AUTH_CALLBACK_INVALID", "authentication", 401)
         acr = claims.get("acr")
-        if acr == self.phishing_resistant_acr:
+        if self.require_local_webauthn:
+            methods = claims.get("amr")
+            if not isinstance(methods, list) or not all(isinstance(m, str) for m in methods):
+                raise AppError("MFA_REQUIRED", "authentication", 401)
+            if set(methods) in ({"passkey"}, {"pwd", "passkey"}):
+                mfa_strength = "phishing_resistant"
+            elif set(methods) == {"pwd", "otp"} and issuer.endswith("/clinic-local"):
+                mfa_strength = "standard"
+            else:
+                raise AppError("MFA_REQUIRED", "authentication", 401)
+        elif acr == self.phishing_resistant_acr:
             mfa_strength = "phishing_resistant"
         elif acr == self.standard_mfa_acr:
             mfa_strength = "standard"

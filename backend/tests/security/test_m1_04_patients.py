@@ -1,11 +1,13 @@
 """M1-04 patient registration, shared-phone disambiguation, anti-enumeration, and audit tests."""
 
 import os
+from unittest.mock import patch
 from uuid import uuid4
 
+import psycopg
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, event, text
 from sqlalchemy.orm import Session
 
 from app.infrastructure.database import get_db_session
@@ -15,6 +17,7 @@ from app.modules.identity.security import (
     SESSION_COOKIE_NAME,
     generate_opaque_token,
 )
+from app.modules.operations.idempotency import acquire_idempotency_slot
 from tests.security.test_m1_01_provisioning import _make_session
 
 ORIGIN = "http://localhost:3000"
@@ -122,10 +125,11 @@ def test_m1_04_patients_shared_phone_isolation_wildcard_and_safe_audit() -> None
         }
 
         # PAT01 / A05: Two family members sharing one phone + walk-in with noPhoneReason.
+        original_key = generate_opaque_token(16)
         p1 = client.post(
             f"/api/v1/organizations/{org_e}/branches/{br_e}/patients",
             json={"displayName": canary_name, "phone": f"+91 {canary_phone}", "birthYear": 1985},
-            headers={**headers, "Idempotency-Key": generate_opaque_token(16)},
+            headers={**headers, "Idempotency-Key": original_key},
         )
         assert p1.status_code == 201, p1.text
         p2 = client.post(
@@ -144,6 +148,130 @@ def test_m1_04_patients_shared_phone_isolation_wildcard_and_safe_audit() -> None
         )
         assert p3.status_code == 201, p3.text
 
+        with migrator_engine.connect() as inspect:
+            receipt = inspect.execute(
+                text(
+                    "SELECT response_json FROM operation_receipts WHERE actor_account_id=:a "
+                    "AND response_json->>'patientId'=:p"
+                ),
+                {"a": acct_rec, "p": p1.json()["patientId"]},
+            ).scalar_one()
+            assert receipt == {"patientId": p1.json()["patientId"]}
+        base = f"/api/v1/organizations/{org_e}/branches/{br_e}/patients"
+        replay = client.post(
+            base,
+            json={"displayName": canary_name, "phone": f"+91 {canary_phone}", "birthYear": 1985},
+            headers={**headers, "Idempotency-Key": original_key},
+        )
+        assert replay.status_code == 201 and replay.json() == p1.json()
+        with app_engine.connect() as check:
+            assert not check.scalar(text("SELECT 1 FROM operation_receipts LIMIT 1"))
+        # T06a and T07a. Read the outcome without a response or patient fields.
+        lookup_url = base.removesuffix("patients") + "operations/lookup"
+        query = {"operation": "patient.create", "key": original_key}
+        recovered = client.post(lookup_url, headers=headers, json=query)
+        assert recovered.json() == {"statusCode": 201, "patientId": p1.json()["patientId"]}
+        assert recovered.headers["cache-control"] == "no-store"
+        assert client.post(lookup_url, json=query, headers={"Origin": ORIGIN}).status_code == 403
+        changed = client.post(
+            base,
+            json={"displayName": "Changed", "phone": canary_phone},
+            headers={**headers, "Idempotency-Key": original_key},
+        )
+        assert changed.status_code == 422 and changed.json()["error"]["code"] == "KEY_REUSED"
+        other = {**query, "key": generate_opaque_token(16)}
+        with Session(app_engine) as locked:
+            acquire_idempotency_slot(
+                locked,
+                actor_account_id=acct_rec,
+                org_id=org_e,
+                branch_id=br_e,
+                operation="patient.create",
+                raw_key=other["key"],
+                request_fingerprint="a" * 64,
+            )
+            busy = client.post(lookup_url, json=other, headers=headers)
+            assert busy.status_code == 409 and busy.json()["error"]["code"] == "IN_PROGRESS"
+        assert client.post(lookup_url, json=other, headers=headers).status_code == 404
+        with migrator_engine.begin() as inspect:
+            inspect.execute(
+                text(
+                    "UPDATE operation_receipts SET expires_at=clock_timestamp() "
+                    "WHERE actor_account_id=:a AND response_json->>'patientId'=:p"
+                ),
+                {"a": acct_rec, "p": p1.json()["patientId"]},
+            )
+        expired = client.post(lookup_url, json=query, headers=headers)
+        assert expired.status_code == 409 and expired.json()["error"]["code"] == "KEY_EXPIRED"
+
+        # T05a. Fail after each actual INSERT. A retry must commit exactly once.
+        for table in ("patients", "audit_events", "operation_receipts", "operation_outbox"):
+            retry_headers = {**headers, "Idempotency-Key": generate_opaque_token(16)}
+            draft = {"displayName": "Rollback " + table, "noPhoneReason": "Test"}
+
+            def interrupt(conn, cursor, statement, parameters, context, many, table=table):  # type: ignore[no-untyped-def]
+                if statement.strip().startswith("INSERT INTO " + table):
+                    raise RuntimeError("fault injection")
+
+            event.listen(app_engine, "after_cursor_execute", interrupt)
+            try:
+                if table == "audit_events":
+                    assert client.post(base, json=draft, headers=retry_headers).status_code == 503
+                else:
+                    with pytest.raises(RuntimeError, match="fault injection"):
+                        client.post(base, json=draft, headers=retry_headers)
+            finally:
+                event.remove(app_engine, "after_cursor_execute", interrupt)
+            assert client.post(base, json=draft, headers=retry_headers).status_code == 201
+        with migrator_engine.connect() as inspect:
+            inspect.execute(text("SELECT set_config('app.org_id',:o,true)"), {"o": str(org_e)})
+            for table in ("operation_outbox", "operation_receipts", "patients"):
+                assert (
+                    inspect.scalar(
+                        text("SELECT count(*) FROM " + table + " WHERE org_id=:o"), {"o": org_e}
+                    )
+                    == 7
+                )
+            assert (
+                inspect.scalar(
+                    text(
+                        "SELECT count(*) FROM audit_events WHERE org_id=:o "
+                        "AND action='patient.created'"
+                    ),
+                    {"o": org_e},
+                )
+                == 7
+            )
+        # T07a. Disconnect the actual driver on either side of the commit.
+        for committed in (False, True):
+            recovery_key = generate_opaque_token(16)
+            recovery_headers = {**headers, "Idempotency-Key": recovery_key}
+            draft = {"displayName": "Lost connection", "noPhoneReason": "Test"}
+            recovery_query = {**query, "key": recovery_key}
+            original_commit = app_engine.dialect.do_commit
+
+            def disconnect(connection, committed=committed, commit=original_commit):  # type: ignore[no-untyped-def]
+                if committed:
+                    commit(connection)
+                connection.driver_connection.close()
+                raise psycopg.OperationalError("test disconnect")
+
+            with patch.object(app_engine.dialect, "do_commit", disconnect):
+                lost = client.post(base, json=draft, headers=recovery_headers)
+                assert lost.status_code == 503 and lost.json()["error"]["code"] == "OUTCOME_UNKNOWN"
+            status = client.post(lookup_url, headers=headers, json=recovery_query)
+            assert status.status_code == (200 if committed else 404)
+            resolved = client.post(base, json=draft, headers=recovery_headers)
+            assert resolved.status_code == 201
+            if committed:
+                assert status.json()["patientId"] == resolved.json()["patientId"]
+        with migrator_engine.connect() as inspect:
+            assert (
+                inspect.scalar(
+                    text("SELECT count(*) FROM operation_outbox WHERE org_id=:o"), {"o": org_e}
+                )
+                == 9
+            )
         # PAT02: Missing both phone and noPhoneReason rejected 422.
         bad = client.post(
             f"/api/v1/organizations/{org_e}/branches/{br_e}/patients",
@@ -170,9 +298,41 @@ def test_m1_04_patients_shared_phone_isolation_wildcard_and_safe_audit() -> None
         )
         assert wild.status_code == 422
 
+        with migrator_engine.begin() as seed:
+            seed.execute(text("SELECT set_config('app.org_id',:o,true)"), {"o": str(org_e)})
+            seed.execute(
+                text("""
+              INSERT INTO patients(id,org_id,branch_id,local_ref,display_name,phone_normalized)
+              SELECT gen_random_uuid(),:o,:b,'PX-'||n,'Paged test','1234567890'
+              FROM generate_series(1,21) n
+            """),
+                {"o": org_e, "b": br_e},
+            )
+
+        def lookup(q, cursor=None):
+            return client.post(
+                base + "/search", json={"query": q, "cursor": cursor}, headers=headers
+            )
+
+        first = lookup("Paged").json()
+        assert len(first["candidates"]) == 20
+        second = lookup("Paged", first["nextCursor"]).json()
+        assert len(second["candidates"]) == 1 and not second["truncated"]
+        assert second["candidates"][0] not in first["candidates"]
+        assert lookup("Other", first["nextCursor"]).status_code == 422
+        for _ in range(27):
+            assert lookup("Missing").status_code == 200
+        limited = lookup("Missing")
+        assert limited.status_code == 429 and "Retry-After" in limited.headers
         # PAT04 / S03 / T09: Doctor denied 403; West user denied 404.
         client.cookies.clear()
         client.cookies.set(SESSION_COOKIE_NAME, doc_sess)
+        assert (
+            client.post(
+                lookup_url, headers={"Origin": ORIGIN, CSRF_HEADER_NAME: doc_csrf}, json=query
+            ).status_code
+            == 403
+        )
         doc_search = client.post(
             f"/api/v1/organizations/{org_e}/branches/{br_e}/patients/search",
             json={"query": canary_phone},
@@ -216,6 +376,7 @@ def test_m1_04_patients_shared_phone_isolation_wildcard_and_safe_audit() -> None
             )
             for oid in (org_e, org_w):
                 conn.execute(text("SELECT set_config('app.org_id', :o, true)"), {"o": str(oid)})
+                conn.execute(text("DELETE FROM operation_outbox WHERE org_id=:o"), {"o": oid})
                 conn.execute(text("DELETE FROM patients WHERE org_id = :o"), {"o": oid})
                 conn.execute(text("DELETE FROM branch_grants WHERE org_id = :o"), {"o": oid})
                 conn.execute(text("DELETE FROM memberships WHERE org_id = :o"), {"o": oid})

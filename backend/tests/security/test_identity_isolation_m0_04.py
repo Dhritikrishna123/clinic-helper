@@ -262,6 +262,16 @@ def test_a02_realm_isolation_and_no_role_union(seeded_env: dict[str, object]) ->
 
     mix_sess, mix_csrf = sessions["mix"]
     client.cookies.set(SESSION_COOKIE_NAME, mix_sess)
+    # W02. A valid grant in another branch must not bypass the active desk.
+    root = f"/api/v1/organizations/{seeded_env['org_east']}/branches"
+    inactive = client.get(f"{root}/{seeded_env['br_east_1']}/desk")
+    _assert_error_envelope(inactive, 404, "NOT_FOUND")
+    other_team = client.get(f"{root}/{seeded_env['br_east_1']}/team")
+    _assert_error_envelope(other_team, 404, "NOT_FOUND")
+    own_team = client.get(f"{root}/{seeded_env['br_east_2']}/team")
+    _assert_error_envelope(own_team, 403, "FORBIDDEN_CAPABILITY")
+    active = client.get(f"{root}/{seeded_env['br_east_2']}/desk")
+    assert active.status_code == 200 and active.json()["role"] == "RECEPTION"
     mix_on_br2 = client.post(
         f"/api/v1/organizations/{seeded_env['org_east']}/branches/{seeded_env['br_east_2']}/invitations",
         json={
@@ -394,3 +404,67 @@ def test_r04_discovery_rotation_and_owner_proof(seeded_env):
             {"d": sha256_hex(new_token)},
         )
     assert client.get("/api/v1/context", headers=headers).status_code == 403
+
+
+def test_r1_activity_limits(seeded_env):
+    client = seeded_env["client"]
+    token, proof = seeded_env["sessions"]["rec"]
+    path = "/api/v1/context/activity"
+    h = {"Cookie": f"__Host-clinic_session={token}", "Origin": ORIGIN}
+    assert client.post(path, headers=h).status_code == 403
+    h[CSRF_HEADER_NAME] = proof
+    assert client.post(path, headers={**h, "Origin": "https://wrong.invalid"}).status_code == 403
+
+    def query(sql):
+        with seeded_env["migrator_engine"].begin() as conn:
+            return conn.execute(
+                text(
+                    sql
+                    + " WHERE session_digest=:d RETURNING idle_expires_at,"
+                    "absolute_expires_at,mfa_verified_at"
+                ),
+                {"d": sha256_hex(token)},
+            ).one()
+
+    before = query(
+        "UPDATE login_sessions SET idle_expires_at=now()+interval '1 minute',"
+        "absolute_expires_at=now()+interval '3 minutes'"
+    )
+    assert client.post(path, headers={**h, CSRF_HEADER_NAME: "stale"}).status_code == 403
+    assert client.get("/api/v1/context", headers=h).status_code == 200
+    assert query("UPDATE login_sessions SET id=id") == before
+    assert client.post(path, headers=h).status_code == 204
+    after = query("UPDATE login_sessions SET id=id")
+    assert after[0] == after[1] == before[1] and after[2] == before[2]
+    query("UPDATE login_sessions SET idle_expires_at=now()-interval '1 second'")
+    assert client.post(path, headers=h).status_code == 401
+    query("UPDATE login_sessions SET idle_expires_at=now()+interval '1 minute', revoked_at=now()")
+    assert client.post(path, headers=h).status_code == 401
+
+
+def test_r2_scoped_visits(seeded_env):
+    client = seeded_env["client"]
+    org = seeded_env["org_east"]
+
+    def read(who, branch, omit=False):
+        token, proof = seeded_env["sessions"][who]
+        return client.post(
+            f"/api/v1/organizations/{org}/branches/{branch}/patients/visits",
+            headers={
+                "Cookie": f"__Host-clinic_session={token}",
+                "Origin": ORIGIN,
+                **({} if omit else {CSRF_HEADER_NAME: proof}),
+            },
+            json={"patientId": str(uuid4())},
+        )
+
+    assert read("rec", seeded_env["br_east_1"], True).status_code == 403
+    assert read("rec", seeded_env["br_east_1"]).json() == {"visits": []}
+    assert read("rec", seeded_env["br_east_2"]).status_code in (403, 404)
+    with seeded_env["migrator_engine"].begin() as conn:
+        conn.execute(text("SELECT set_config('app.org_id', :o, true)"), {"o": str(org)})
+        conn.execute(
+            text("UPDATE branch_grants SET role='DOCTOR' WHERE branch_id=:b AND role='RECEPTION'"),
+            {"b": seeded_env["br_east_2"]},
+        )
+    assert read("mix", seeded_env["br_east_2"]).status_code == 403

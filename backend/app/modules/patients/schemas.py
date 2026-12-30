@@ -23,6 +23,7 @@ class PatientResponse(StrictModel):
 
 
 class PatientSearchRequest(StrictModel):
+    cursor: str | None = Field(default=None, max_length=128)
     query: str = Field(min_length=2, max_length=120)
 
 
@@ -37,3 +38,4 @@ class PatientCandidate(StrictModel):
 class PatientSearchResponse(StrictModel):
     candidates: list[PatientCandidate]
     truncated: bool
+    nextCursor: str | None = None

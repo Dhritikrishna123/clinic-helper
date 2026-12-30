@@ -12,7 +12,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.infrastructure.db_guards import apply_tx_timeouts, run_with_retry, sort_uuids
+from app.infrastructure.db_guards import apply_tx_timeouts, guard_write, run_with_retry, sort_uuids
 from app.modules.identity.provisioning_schemas import (
     AcceptInvitationResponse,
     InvitationIssuedResponse,
@@ -69,9 +69,7 @@ def _require_platform_operator(db: Session, ctx: AuthenticatedContext) -> None:
         raise AppError("FORBIDDEN_REALM", "authorization", 403)
     _require_step_up(ctx)
     op_row = db.execute(
-        text(
-            "SELECT status FROM platform_operators WHERE account_id = :a"
-        ),
+        text("SELECT status FROM platform_operators WHERE account_id = :a"),
         {"a": ctx.account_id},
     ).fetchone()
     if op_row is None or op_row.status != "ACTIVE":
@@ -87,11 +85,19 @@ def _require_platform_operator(db: Session, ctx: AuthenticatedContext) -> None:
         raise AppError("FORBIDDEN_CAPABILITY", "authorization", 403)
 
 
+def bound_recipient(value: str) -> str:
+    try:
+        return str(UUID(value))
+    except ValueError as exc:
+        raise AppError("RECIPIENT_ACCOUNT_REQUIRED", "validation", 422) from exc
+
+
 def provision_organization(
     db: Session,
     ctx: AuthenticatedContext,
     *,
     body: ProvisionOrganizationRequest,
+    application_id: UUID | None = None,
     idempotency_key: str,
 ) -> ProvisionOrganizationResponse:
     """Provision org, initial branch, appointments entitlement, and initial owner invite."""
@@ -100,11 +106,12 @@ def provision_organization(
     fp = compute_fingerprint(
         method="POST",
         operation="org.provision",
-        resource_id="platform",
+        resource_id=str(application_id or "platform"),
         body=body.model_dump(mode="json"),
     )
 
     def _tx() -> ProvisionOrganizationResponse:
+        guard_write(db, ctx, "org.provision")
         slot = acquire_idempotency_slot(
             db,
             actor_account_id=ctx.account_id,
@@ -127,6 +134,24 @@ def provision_organization(
             )
 
         org_id = uuid4()
+        if application_id:
+            db.execute(
+                text("SELECT set_config('app.reviewer',:a,true)"), {"a": str(ctx.account_id)}
+            )
+            matched = db.scalar(
+                text("""
+               UPDATE workspace_requests SET status='APPROVED',result_id=:org
+               WHERE id=:id AND kind='CLINIC' AND status='PENDING' AND account_id=:recipient
+               RETURNING id
+            """),
+                {
+                    "id": application_id,
+                    "org": org_id,
+                    "recipient": UUID(body.initialOwner.intendedRecipientHint),
+                },
+            )
+            if not matched:
+                raise AppError("VERSION_CONFLICT", "conflict", 409)
         branch_id = uuid4()
         invitation_id = uuid4()
         raw_token = generate_opaque_token(32)
@@ -183,7 +208,7 @@ def provision_organization(
                 "org_id": org_id,
                 "branch_id": branch_id,
                 "digest": sha256_hex(raw_token),
-                "hint": body.initialOwner.intendedRecipientHint,
+                "hint": bound_recipient(body.initialOwner.intendedRecipientHint),
                 "expires_at": expires_at,
             },
         )
@@ -221,8 +246,8 @@ def provision_organization(
         save_operation_receipt(
             db,
             actor_account_id=ctx.account_id,
-            org_id=org_id,
-            branch_id=branch_id,
+            org_id=None,
+            branch_id=None,
             operation="org.provision",
             slot=slot,
             status_code=201,
@@ -234,7 +259,7 @@ def provision_organization(
             branchId=str(branch_id),
             invitationId=str(invitation_id),
             invitationExpiresAt=expires_at,
-            redeemUrl=f"/en/invitations/accept#token={raw_token}",
+            redeemUrl=f"/en#token={raw_token}",
             replayed=False,
         )
 
@@ -291,6 +316,7 @@ def issue_invitation(
     )
 
     def _tx() -> InvitationIssuedResponse:
+        guard_write(db, ctx, "invitation.issue", org_id, branch_id, target_branches)
         slot = acquire_idempotency_slot(
             db,
             actor_account_id=ctx.account_id,
@@ -334,10 +360,16 @@ def issue_invitation(
                     UPDATE invitations
                     SET status = 'SUPERSEDED'
                     WHERE id = :old_id AND org_id = :o AND status = 'PENDING'
+                      AND branch_id=:b AND intended_recipient_hint=:hint
                     RETURNING id
                     """
                 ),
-                {"old_id": old_id, "o": org_id},
+                {
+                    "old_id": old_id,
+                    "o": org_id,
+                    "b": branch_id,
+                    "hint": bound_recipient(intended_recipient_hint),
+                },
             ).fetchone()
             if sup is None:
                 raise AppError("INVITATION_CONFLICT", "conflict", 409)
@@ -356,7 +388,7 @@ def issue_invitation(
         invitation_id = uuid4()
         raw_token = generate_opaque_token(32)
         expires_at = _utcnow() + timedelta(hours=INVITATION_TTL_HOURS)
-        primary_branch = target_branches[0]
+        primary_branch = branch_id if branch_id in target_branches else target_branches[0]
 
         db.execute(
             text(
@@ -377,7 +409,7 @@ def issue_invitation(
                 "digest": sha256_hex(raw_token),
                 "role": role,
                 "issued_by": actor_mem.id,
-                "hint": intended_recipient_hint,
+                "hint": bound_recipient(intended_recipient_hint),
                 "expires_at": expires_at,
             },
         )
@@ -451,27 +483,6 @@ def accept_invitation(
     )
 
     def _tx() -> tuple[AcceptInvitationResponse, str]:
-        slot = acquire_idempotency_slot(
-            db,
-            actor_account_id=ctx.account_id,
-            org_id=None,
-            branch_id=None,
-            operation="invitation.accept",
-            raw_key=idempotency_key,
-            request_fingerprint=fp,
-        )
-        if slot.replay_status is not None and slot.replay_body is not None:
-            return (
-                AcceptInvitationResponse(
-                    organizationId=str(slot.replay_body["organizationId"]),
-                    branchIds=[str(b) for b in slot.replay_body["branchIds"]],
-                    membershipId=str(slot.replay_body["membershipId"]),
-                    role=cast(Role, slot.replay_body["role"]),
-                    scopeVersion=int(slot.replay_body["scopeVersion"]),
-                ),
-                raw_session_token,
-            )
-
         # Narrow RLS policy lookup by SHA-256 digest only (discover without locking per C02).
         db.execute(
             text("SELECT set_config('app.invitation_digest', :d, true)"),
@@ -505,13 +516,58 @@ def accept_invitation(
         db.execute(text("SELECT set_config('app.org_id', :o, true)"), {"o": str(org_id)})
         # Lock org guard first (C02 Rank 1), then lock invitation under tenant RLS policy.
         db.execute(
-            text("SELECT id FROM organizations WHERE id = :o FOR SHARE"),
+            text("SELECT id FROM organizations WHERE id = :o FOR UPDATE"),
             {"o": org_id},
         )
+        guard_write(db, ctx, "invitation.accept")
+        slot = acquire_idempotency_slot(
+            db,
+            actor_account_id=ctx.account_id,
+            org_id=None,
+            branch_id=None,
+            operation="invitation.accept",
+            raw_key=idempotency_key,
+            request_fingerprint=fp,
+        )
+        if slot.replay_status is not None and slot.replay_body is not None:
+            receipt = slot.replay_body
+            db.execute(
+                text("SELECT set_config('app.org_id',:o,true)"), {"o": receipt["organizationId"]}
+            )
+            for bid in receipt["branchIds"]:
+                if not db.scalar(
+                    text("""
+                  SELECT 1 FROM memberships m JOIN branch_grants g
+                    ON g.membership_id=m.id AND g.org_id=m.org_id
+                  JOIN branches b ON b.id=g.branch_id
+                  WHERE m.id=:m AND m.account_id=:a AND g.branch_id=:b AND g.role=:r
+                    AND m.status='ACTIVE' AND g.status='ACTIVE' AND b.status='ACTIVE'
+                """),
+                    {
+                        "m": receipt["membershipId"],
+                        "a": ctx.account_id,
+                        "b": bid,
+                        "r": receipt["role"],
+                    },
+                ):
+                    raise AppError("INVITATION_INVALID", "not_found", 404)
+            require_owner_mfa(ctx.mfa_strength, receipt["role"])
+            return (
+                AcceptInvitationResponse(
+                    organizationId=str(slot.replay_body["organizationId"]),
+                    branchIds=[str(b) for b in slot.replay_body["branchIds"]],
+                    membershipId=str(slot.replay_body["membershipId"]),
+                    role=cast(Role, slot.replay_body["role"]),
+                    scopeVersion=int(slot.replay_body["scopeVersion"]),
+                ),
+                raw_session_token,
+            )
+
         inv = db.execute(
             text(
                 """
-                SELECT id, org_id, branch_id, role, status, issued_by_membership_id, expires_at
+                SELECT id, org_id, branch_id, role, status, issued_by_membership_id, expires_at,
+                       intended_recipient_hint
                 FROM invitations
                 WHERE id = :id AND org_id = :o AND token_digest = :d
                 FOR UPDATE
@@ -520,7 +576,12 @@ def accept_invitation(
             {"id": discovered.id, "o": org_id, "d": token_digest},
         ).fetchone()
 
-        if inv is None or inv.status != "PENDING" or inv.expires_at <= _utcnow():
+        if (
+            inv is None
+            or inv.status != "PENDING"
+            or inv.expires_at <= _utcnow()
+            or inv.intended_recipient_hint != str(ctx.account_id)
+        ):
             reason = (
                 "INVITATION_EXPIRED"
                 if inv is not None and inv.expires_at <= _utcnow()
@@ -545,9 +606,7 @@ def accept_invitation(
         # Recheck inviter still holds active membership if issued by an owner.
         if inv.issued_by_membership_id is not None:
             inviter = db.execute(
-                text(
-                    "SELECT status FROM memberships WHERE id = :m AND org_id = :o FOR SHARE"
-                ),
+                text("SELECT status FROM memberships WHERE id = :m AND org_id = :o FOR SHARE"),
                 {"m": inv.issued_by_membership_id, "o": org_id},
             ).fetchone()
             if inviter is None or inviter.status != "ACTIVE":
@@ -592,6 +651,19 @@ def accept_invitation(
         ).fetchall()
         branch_ids = sort_uuids([r.branch_id for r in branch_rows] or [inv.branch_id])
 
+        for bid in branch_ids:
+            if not db.scalar(
+                text("""
+                SELECT 1 FROM branches b WHERE b.org_id=:o AND b.id=:b AND b.status='ACTIVE'
+                AND (CAST(:issuer AS uuid) IS NULL OR EXISTS(
+                  SELECT 1 FROM branch_grants g JOIN memberships m ON m.id=g.membership_id
+                  JOIN accounts a ON a.id=m.account_id WHERE g.org_id=:o AND g.branch_id=:b
+                  AND m.id=:issuer AND m.status='ACTIVE' AND a.status='ACTIVE'
+                  AND g.role='OWNER' AND g.status='ACTIVE'))
+            """),
+                {"o": org_id, "b": bid, "issuer": inv.issued_by_membership_id},
+            ):
+                raise AppError("INVITATION_INVALID", "not_found", 404)
         existing_mem = db.execute(
             text(
                 """
@@ -635,6 +707,15 @@ def accept_invitation(
                 )
 
         for bid in branch_ids:
+            existing_role = db.scalar(
+                text("""
+                SELECT role FROM branch_grants WHERE org_id=:o AND membership_id=:m
+                AND branch_id=:b AND status='ACTIVE' FOR UPDATE
+            """),
+                {"o": org_id, "m": mem_id, "b": bid},
+            )
+            if existing_role is not None and existing_role != role:
+                raise AppError("ROLE_CHANGE_REQUIRES_TRANSFER", "conflict", 409)
             db.execute(
                 text(
                     """
@@ -707,8 +788,8 @@ def accept_invitation(
         save_operation_receipt(
             db,
             actor_account_id=ctx.account_id,
-            org_id=org_id,
-            branch_id=branch_ids[0],
+            org_id=None,
+            branch_id=None,
             operation="invitation.accept",
             slot=slot,
             status_code=200,
@@ -759,6 +840,7 @@ def revoke_invitation(
     )
 
     def _tx() -> RevokeInvitationResponse:
+        guard_write(db, ctx, "invitation.revoke", org_id, branch_id)
         slot = acquire_idempotency_slot(
             db,
             actor_account_id=ctx.account_id,
@@ -826,6 +908,7 @@ def revoke_member(
     branch_id_raw: str,
     membership_id_raw: str,
     body: RevokeMemberRequest,
+    self_leave: bool = False,
     idempotency_key: str,
 ) -> RevokeMemberResponse:
     """Revoke branch grant or full org membership with exclusive org last-owner guard (S01)."""
@@ -834,7 +917,7 @@ def revoke_member(
         ctx,
         org_id_raw=org_id_raw,
         branch_id_raw=branch_id_raw,
-        allowed_roles=("OWNER",),
+        allowed_roles=("OWNER", "RECEPTION", "DOCTOR") if self_leave else ("OWNER",),
         action="member.revoke",
     )
     try:
@@ -851,6 +934,18 @@ def revoke_member(
 
     def _tx() -> RevokeMemberResponse:
         apply_tx_timeouts(db)
+        if self_leave:
+            if (
+                body.scope != "BRANCH"
+                or ctx.active_org_id != org_id
+                or ctx.active_branch_id != branch_id
+            ):
+                raise AppError("NOT_FOUND", "not_found", 404)
+            db.execute(text("SELECT set_config('app.org_id',:o,true)"), {"o": str(org_id)})
+            db.execute(text("SELECT id FROM organizations WHERE id=:o FOR UPDATE"), {"o": org_id})
+            guard_write(db, ctx, "member.leave")
+        else:
+            guard_write(db, ctx, "member.revoke", org_id, branch_id)
         slot = acquire_idempotency_slot(
             db,
             actor_account_id=ctx.account_id,
@@ -886,11 +981,30 @@ def revoke_member(
             ),
             {"m": target_membership_id, "o": org_id},
         ).fetchone()
-        if target is None:
+        if target is None or (self_leave and target.account_id != ctx.account_id):
+            raise AppError("NOT_FOUND", "not_found", 404)
+        if body.scope == "BRANCH" and not db.scalar(
+            text("""SELECT 1 FROM branch_grants WHERE org_id=:o AND membership_id=:m
+                  AND branch_id=:b AND status='ACTIVE'"""),
+            {"o": org_id, "m": target_membership_id, "b": branch_id},
+        ):
             raise AppError("NOT_FOUND", "not_found", 404)
         if int(target.version) != body.expectedVersion:
             raise AppError("VERSION_CONFLICT", "conflict", 409)
 
+        if body.scope == "ORGANIZATION" and db.scalar(
+            text("""
+            SELECT 1 FROM branch_grants g WHERE g.org_id=:o AND g.membership_id=:m
+            AND g.status='ACTIVE' AND NOT EXISTS (
+                SELECT 1 FROM memberships m JOIN branch_grants actor
+                    ON actor.membership_id=m.id AND actor.org_id=m.org_id
+                WHERE m.account_id=:a AND m.status='ACTIVE' AND m.org_id=:o
+                  AND actor.branch_id=g.branch_id AND actor.role='OWNER'
+                  AND actor.status='ACTIVE')
+        """),
+            {"o": org_id, "m": target_membership_id, "a": ctx.account_id},
+        ):
+            raise AppError("FORBIDDEN_CAPABILITY", "authorization", 403)
         # Check if target holds any active OWNER grant in this org.
         owner_grants = db.execute(
             text(
@@ -903,8 +1017,7 @@ def revoke_member(
             {"o": org_id, "m": target_membership_id},
         ).fetchall()
         affects_owner = bool(owner_grants) and (
-            body.scope == "ORGANIZATION"
-            or any(r.branch_id == branch_id for r in owner_grants)
+            body.scope == "ORGANIZATION" or any(r.branch_id == branch_id for r in owner_grants)
         )
 
         if affects_owner:
@@ -923,10 +1036,17 @@ def revoke_member(
                       AND a.status = 'ACTIVE'
                       AND bg.role = 'OWNER'
                       AND bg.status = 'ACTIVE'
-                      AND m.id <> :target_m
+                      AND (m.id <> :target_m OR (:partial AND bg.branch_id<>:branch))
+                      AND EXISTS (SELECT 1 FROM branches active_branch
+                          WHERE active_branch.id=bg.branch_id AND active_branch.status='ACTIVE')
                     """
                 ),
-                {"o": org_id, "target_m": target_membership_id},
+                {
+                    "o": org_id,
+                    "target_m": target_membership_id,
+                    "partial": body.scope == "BRANCH",
+                    "branch": branch_id,
+                },
             ).scalar_one()
             if int(remaining_owners) < 1:
                 record_audit_event(

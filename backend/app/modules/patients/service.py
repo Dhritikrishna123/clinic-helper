@@ -1,13 +1,14 @@
 """M1-04 patient registration, lookup, and disambiguation service (P03, A05, S05, T21)."""
 
+import hmac
 import re
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.infrastructure.db_guards import run_with_retry
+from app.infrastructure.db_guards import guard_write, run_with_retry
 from app.modules.identity.service import AuthenticatedContext, require_branch_role
 from app.modules.operations.audit import record_audit_event
 from app.modules.operations.idempotency import (
@@ -64,9 +65,11 @@ def create_patient(
         allowed_roles=("OWNER", "RECEPTION"),
         action="patient.create",
     )
+    if (ctx.active_org_id, ctx.active_branch_id) != (org_id, branch_id):
+        raise AppError("NOT_FOUND", "not_found", 404)
     phone_norm = normalize_phone(body.phone)
     reason = body.noPhoneReason.strip() if body.noPhoneReason else None
-    if phone_norm is None and not reason:
+    if not body.displayName.strip() or bool(phone_norm) == bool(reason):
         raise AppError("VALIDATION_ERROR", "validation", 422)
 
     fp = compute_fingerprint(
@@ -77,6 +80,7 @@ def create_patient(
     )
 
     def _tx() -> PatientResponse:
+        guard_write(db, ctx, "patient.create", org_id, branch_id)
         slot = acquire_idempotency_slot(
             db,
             actor_account_id=ctx.account_id,
@@ -87,7 +91,37 @@ def create_patient(
             request_fingerprint=fp,
         )
         if slot.replay_status is not None and slot.replay_body is not None:
-            return PatientResponse(**slot.replay_body)
+            row = db.execute(
+                text("""
+               SELECT id, local_ref,display_name,phone_normalized,no_phone_reason,birth_year,version
+               FROM patients WHERE id=:id AND org_id=:o AND branch_id=:b
+            """),
+                {"id": slot.replay_body["patientId"], "o": org_id, "b": branch_id},
+            ).one_or_none()
+            if not row:
+                raise AppError("NOT_FOUND", "not_found", 404)
+            record_audit_event(
+                db,
+                action="patient.replayed",
+                outcome="ALLOWED",
+                actor_account_id=ctx.account_id,
+                realm=ctx.realm,
+                org_id=org_id,
+                branch_id=branch_id,
+                object_type="patient",
+                object_id=str(row.id),
+            )
+            response = PatientResponse(
+                patientId=str(row.id),
+                localRef=row.local_ref,
+                displayName=row.display_name,
+                phoneMasked=mask_phone(row.phone_normalized),
+                noPhoneReason=row.no_phone_reason,
+                birthYear=row.birth_year,
+                version=row.version,
+            )
+            db.commit()
+            return response
 
         patient_id = uuid4()
         local_ref = f"PT-{patient_id.hex[:8].upper()}"
@@ -144,7 +178,15 @@ def create_patient(
             operation="patient.create",
             slot=slot,
             status_code=201,
-            safe_response_body=resp.model_dump(mode="json"),
+            safe_response_body={"patientId": str(patient_id)},
+        )
+        db.execute(
+            text("""
+            INSERT INTO operation_outbox
+              (id,org_id,branch_id,aggregate_id,aggregate_version,event_type)
+            VALUES (:id,:o,:b,:p,1,'patient.created')
+        """),
+            {"id": uuid4(), "o": org_id, "b": branch_id, "p": patient_id},
         )
         db.commit()
         return resp
@@ -159,6 +201,7 @@ def search_patients(
     org_id_raw: str,
     branch_id_raw: str,
     raw_query: str,
+    cursor: str | None = None,
 ) -> PatientSearchResponse:
     """Bounded branch-local lookup with masked phone and wildcard protection (S05, T13, T21)."""
     org_id, branch_id, _ = require_branch_role(
@@ -170,6 +213,36 @@ def search_patients(
         action="patient.search",
     )
     cleaned = raw_query.strip()
+
+    db.execute(text("SELECT set_config('app.window_actor',:a,true)"), {"a": str(ctx.account_id)})
+    window = db.execute(
+        text("""
+        INSERT INTO request_windows(actor,action,started,used)
+        VALUES (:a,'patient.search',clock_timestamp(),1)
+        ON CONFLICT(actor,action) DO UPDATE SET
+          used=CASE WHEN request_windows.started<=clock_timestamp()-interval '1 minute'
+                    THEN 1 ELSE request_windows.used+1 END,
+          started=CASE WHEN request_windows.started<=clock_timestamp()-interval '1 minute'
+                       THEN clock_timestamp() ELSE request_windows.started END
+        RETURNING used, cursor_secret
+    """),
+        {"a": ctx.account_id},
+    ).one()
+    if window.used > 30:
+        raise AppError("RATE_LIMITED", "rate_limited", 429)
+
+    def encode_cursor(key: UUID) -> str:
+        message = f"{ctx.account_id}:{org_id}:{branch_id}:{key}:{cleaned}".encode()
+        return f"{key.hex}." + hmac.digest(window.cursor_secret.bytes, message, "sha256").hex()
+
+    after = None
+    if cursor is not None:
+        try:
+            after = UUID(cursor.split(".")[0])
+        except ValueError as exc:
+            raise AppError("INVALID_CURSOR", "validation", 422) from exc
+        if not hmac.compare_digest(cursor.encode(), encode_cursor(after).encode()):
+            raise AppError("INVALID_CURSOR", "validation", 422)
     if len(cleaned) < 2 or set(cleaned).issubset({"%", "_", "*", " "}):
         raise AppError("VALIDATION_ERROR", "validation", 422)
 
@@ -187,49 +260,31 @@ def search_patients(
         org_id=org_id,
         branch_id=branch_id,
     )
-    if digits and len(digits) >= 7:
-        normalized_digits = normalize_phone(digits)
-        rows = db.execute(
-            text(
-                """
-                SELECT id, local_ref, display_name, phone_normalized, birth_year
-                FROM patients
-                WHERE org_id = :o AND branch_id = :b
-                  AND phone_normalized = :digits
-                ORDER BY display_name, local_ref
-                LIMIT :lim
-                """
-            ),
-            {
-                "o": org_id,
-                "b": branch_id,
-                "digits": normalized_digits,
-                "lim": MAX_SEARCH_RESULTS + 1,
-            },
-        ).fetchall()
-    else:
-        rows = db.execute(
-            text(
-                """
-                SELECT id, local_ref, display_name, phone_normalized, birth_year
-                FROM patients
-                WHERE org_id = :o AND branch_id = :b
-                  AND (
-                      local_ref = upper(:exact)
-                      OR display_name ILIKE :pattern ESCAPE '\\'
-                  )
-                ORDER BY display_name, local_ref
-                LIMIT :lim
-                """
-            ),
-            {
-                "o": org_id,
-                "b": branch_id,
-                "exact": cleaned,
-                "pattern": f"%{escaped}%",
-                "lim": MAX_SEARCH_RESULTS + 1,
-            },
-        ).fetchall()
+    phone = (
+        normalize_phone(digits)
+        if len(digits) >= 7 and not cleaned.upper().startswith("PT-")
+        else None
+    )
+    rows = db.execute(
+        text("""
+        SELECT id,local_ref,display_name,phone_normalized,birth_year
+        FROM patients WHERE org_id=:o AND branch_id=:b
+        AND (CAST(:after AS uuid) IS NULL OR id > CAST(:after AS uuid))
+        AND ((CAST(:digits AS text) IS NOT NULL AND phone_normalized=:digits)
+          OR (CAST(:digits AS text) IS NULL AND
+              (local_ref=upper(:exact) OR display_name ILIKE :pattern)))
+        ORDER BY id LIMIT :lim
+    """),
+        {
+            "o": org_id,
+            "b": branch_id,
+            "digits": phone,
+            "exact": cleaned,
+            "pattern": f"%{escaped}%",
+            "lim": MAX_SEARCH_RESULTS + 1,
+            "after": after,
+        },
+    ).fetchall()
     db.commit()
 
     truncated = len(rows) > MAX_SEARCH_RESULTS
@@ -243,4 +298,8 @@ def search_patients(
         )
         for r in rows[:MAX_SEARCH_RESULTS]
     ]
-    return PatientSearchResponse(candidates=candidates, truncated=truncated)
+    return PatientSearchResponse(
+        candidates=candidates,
+        truncated=truncated,
+        nextCursor=encode_cursor(rows[MAX_SEARCH_RESULTS - 1].id) if truncated else None,
+    )

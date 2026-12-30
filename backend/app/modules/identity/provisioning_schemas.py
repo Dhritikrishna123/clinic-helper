@@ -2,8 +2,9 @@
 
 from datetime import datetime
 from typing import Literal
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from app.modules.identity.schemas import Role, StrictModel
 
@@ -28,6 +29,15 @@ class ProvisionOrganizationRequest(StrictModel):
     initialBranch: InitialBranchInput
     entitlements: EntitlementsInput
     initialOwner: InitialOwnerInput
+
+    @field_validator("timezone")
+    @classmethod
+    def valid_zone(cls, value: str) -> str:
+        try:
+            ZoneInfo(value)
+        except (ValueError, ZoneInfoNotFoundError) as exc:
+            raise ValueError("Unknown time zone") from exc
+        return value
 
 
 class ProvisionOrganizationResponse(StrictModel):

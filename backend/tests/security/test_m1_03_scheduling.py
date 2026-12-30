@@ -210,11 +210,14 @@ def test_m1_03_cross_tenant_overlap_race_breaks_leave_and_isolation() -> None:
         adj_data = adj.json()
         adj_id = adj_data["sessionId"]
 
+        daily = client.get(f"/api/v1/organizations/{org_e}/branches/{br_e}/desk?day=2027-01-10")
+        assert daily.status_code == 200
+        assert adj_id in {item["sessionId"] for item in daily.json()["sessions"]}
         # SCH03 / A04: Exact slot starts: 10:00, 10:30, 10:45 (drops trailing partial 10:15-10:20).
         got_starts = [
-            datetime.fromisoformat(s).astimezone(
-                datetime.fromisoformat("2027-01-10T10:00:00+05:30").tzinfo
-            ).strftime("%H:%M")
+            datetime.fromisoformat(s)
+            .astimezone(datetime.fromisoformat("2027-01-10T10:00:00+05:30").tzinfo)
+            .strftime("%H:%M")
             for s in adj_data["slotStarts"]
         ]
         assert got_starts == ["10:00", "10:30", "10:45"], got_starts
@@ -261,7 +264,54 @@ def test_m1_03_cross_tenant_overlap_race_breaks_leave_and_isolation() -> None:
         assert avail.status_code == 200
         assert avail.json()["status"] == "PAUSED"
         assert avail.json()["remainingCapacity"] == 0
+        assert avail.json()["feePaise"] == 50000
 
+        assert avail.json()["slotStarts"] == []
+        base = f"/api/v1/organizations/{org_e}/branches/{br_e}"
+
+        def submit(path, data):
+            return client.post(
+                base + path,
+                json=data,
+                headers={
+                    "Origin": ORIGIN,
+                    CSRF_HEADER_NAME: csrf_e,
+                    "Idempotency-Key": generate_opaque_token(16),
+                },
+            )
+
+        window = {"startsAt": "2035-01-01T09:00:00+05:30", "endsAt": "2035-01-01T11:00:00+05:30"}
+        assert (
+            submit(
+                "/leave", {**window, "practitionerId": str(prac_id), "reason": "training"}
+            ).status_code
+            == 201
+        )
+        assert (
+            submit(
+                "/sessions", {**window, "engagementId": str(eng_e), "mode": "TOKEN", "capacity": 3}
+            ).status_code
+            == 409
+        )
+        template = submit(
+            "/templates",
+            {
+                "engagementId": str(eng_e),
+                "weekday": 0,
+                "startTimeLocal": "09:00",
+                "endTimeLocal": "10:00",
+                "mode": "SLOT",
+                "slotMinutes": 15,
+                "capacity": 4,
+            },
+        )
+        assert template.status_code == 201, template.text
+        path = "/templates/" + template.json()["templateId"] + "/generate"
+        dates = {"fromDate": "2035-01-02", "throughDate": "2035-01-15"}
+        first = submit(path, dates)
+        assert first.status_code == 201, first.text
+        assert len(first.json()["sessionIds"]) == 2
+        assert submit(path, dates).json() == first.json()
         # SCH06 / T09: Cross-tenant availability read returns uniform 404.
         client.cookies.clear()
         client.cookies.set(SESSION_COOKIE_NAME, tok_w)

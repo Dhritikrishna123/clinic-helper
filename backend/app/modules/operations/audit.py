@@ -8,6 +8,7 @@ from typing import Literal
 from uuid import UUID, uuid4
 
 from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
@@ -60,6 +61,10 @@ def record_audit_event(
                 "request_id": req_id,
             },
         )
+    except DBAPIError as exc:
+        if getattr(exc.orig,"sqlstate",None) in {"40P01","40001","55P03","57014"}:
+            raise
+        raise AppError("AUDIT_UNAVAILABLE","unavailable",503) from exc
     except Exception as exc:
         raise AppError("AUDIT_UNAVAILABLE", "unavailable", 503) from exc
     return event_id

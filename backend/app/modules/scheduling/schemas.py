@@ -1,6 +1,6 @@
 """Pydantic schemas for M1-03 schedule templates, sessions, leave, and availability."""
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import Field
@@ -19,8 +19,8 @@ class BreakInterval(StrictModel):
 class CreateTemplateRequest(StrictModel):
     engagementId: str = Field(min_length=1, max_length=64)
     weekday: int = Field(ge=0, le=6)
-    startTimeLocal: str = Field(pattern=r"^\d{2}:\d{2}$")
-    endTimeLocal: str = Field(pattern=r"^\d{2}:\d{2}$")
+    startTimeLocal: str = Field(pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
+    endTimeLocal: str = Field(pattern=r"^(?:[01]\d|2[0-3]):[0-5]\d$")
     mode: BookingMode
     capacity: int = Field(ge=1, le=500)
     slotMinutes: int | None = Field(default=None, ge=5, le=240)
@@ -87,4 +87,14 @@ class AvailabilityResponse(StrictModel):
     mode: BookingMode
     capacity: int
     remainingCapacity: int
+    feePaise: int | None = None
     slotStarts: list[datetime]
+
+
+class GenerateRequest(StrictModel):
+    fromDate: date
+    throughDate: date
+
+
+class GeneratedSessions(StrictModel):
+    sessionIds: list[str]

@@ -8,7 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
-from app.infrastructure.db_guards import run_with_retry, sort_uuids
+from app.infrastructure.db_guards import guard_write, run_with_retry, sort_uuids
 from app.modules.identity.provisioning_service import _require_platform_operator
 from app.modules.identity.service import AuthenticatedContext, require_branch_role
 from app.modules.operations.audit import record_audit_event
@@ -53,6 +53,7 @@ def create_practitioner(
     )
 
     def _tx() -> PractitionerResponse:
+        guard_write(db, ctx, "practitioner.create", org_id, branch_id)
         slot = acquire_idempotency_slot(
             db,
             actor_account_id=ctx.account_id,
@@ -152,6 +153,7 @@ def verify_practitioner(
     )
 
     def _tx() -> PractitionerResponse:
+        guard_write(db, ctx, "practitioner.verify")
         slot = acquire_idempotency_slot(
             db,
             actor_account_id=ctx.account_id,
@@ -287,6 +289,7 @@ def create_engagement(
     )
 
     def _tx() -> EngagementResponse:
+        guard_write(db, ctx, "engagement.create", org_id, branch_id, target_branches)
         slot = acquire_idempotency_slot(
             db,
             actor_account_id=ctx.account_id,
@@ -410,10 +413,11 @@ def list_branch_engagements(
               ON eba.engagement_id = e.id AND eba.org_id = e.org_id
             JOIN practitioners p ON p.id = e.practitioner_id
             WHERE e.org_id = :o AND eba.branch_id = :b AND e.status = 'ACTIVE'
+              AND (:all_staff OR (p.linked_account_id=:actor AND p.verification_status='VERIFIED'))
             ORDER BY p.display_name
             """
         ),
-        {"o": org_id, "b": branch_id},
+        {"o": org_id, "b": branch_id, "all_staff": role != "DOCTOR", "actor": ctx.account_id},
     ).fetchall()
     include_fee = role in ("OWNER", "RECEPTION")  # S03: Doctor responses exclude fees.
     return [

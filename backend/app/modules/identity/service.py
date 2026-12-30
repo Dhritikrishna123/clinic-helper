@@ -161,6 +161,7 @@ def handle_oidc_callback(
         raise AppError("AUTH_CALLBACK_INVALID", "authentication", 401)
 
     realm = cast(Realm, attempt.realm)
+    db.info["login_realm"] = realm
     db.commit()  # Release the one-time attempt lock before contacting the issuer.
     try:
         provider = oidc_adapter or configured_client(realm)
@@ -231,6 +232,31 @@ def handle_oidc_callback(
             raise AppError("AUTH_REQUIRED", "authentication", 401)
         acct_id = acct.id
         rev_epoch = int(acct.revocation_epoch)
+
+    if realm == "clinic" and verified.mfa_strength != "phishing_resistant":
+        db.execute(
+            text("SELECT set_config('app.discovery_account', :a, true)"), {"a": str(acct_id)}
+        )
+        owner = db.scalar(
+            text("""
+            SELECT 1 FROM memberships m JOIN branch_grants g
+              ON g.membership_id=m.id AND g.org_id=m.org_id
+            WHERE m.account_id=:a AND m.status='ACTIVE'
+              AND g.status='ACTIVE' AND g.role='OWNER'
+        """),
+            {"a": acct_id},
+        )
+        db.execute(text("SELECT set_config('app.discovery_account', '', true)"))
+        if owner:
+            record_audit_event(
+                db,
+                action="auth.callback",
+                outcome="DENIED",
+                realm=realm,
+                reason_code="MFA_STRENGTH_INSUFFICIENT",
+            )
+            db.commit()
+            raise AppError("MFA_REQUIRED", "authentication", 401)
 
     now = _utcnow()
     raw_session_token = generate_opaque_token(32)
@@ -467,7 +493,32 @@ def build_context_response(
                     role=cast(Role, r.role),
                 )
             )
+    recent = None
+    if not ctx.active_branch_id and len(branches) > 1:
+        last = db.scalar(
+            text("""
+            SELECT active_branch_id FROM login_sessions
+            WHERE account_id=:a AND realm=:r AND active_branch_id IS NOT NULL
+            ORDER BY last_user_activity_at DESC, created_at DESC LIMIT 1
+        """),
+            {"a": ctx.account_id, "r": ctx.realm},
+        )
+        recent = next((b.branchId for b in branches if b.branchId == str(last)), None)
+    permissions: list[str] = []
+    if ctx.realm == "platform" and ctx.mfa_strength == "phishing_resistant":
+        permissions = list(
+            db.scalars(
+                text("""
+            SELECT capability FROM platform_capabilities c JOIN platform_operators p
+              ON p.account_id=c.account_id
+            WHERE p.account_id=:a AND p.status='ACTIVE' ORDER BY capability
+        """),
+                {"a": ctx.account_id},
+            )
+        )
     return ContextResponse(
+        platformCapabilities=permissions,
+        recentBranchId=recent,
         accountId=str(ctx.account_id),
         realm=ctx.realm,
         activeOrgId=str(ctx.active_org_id) if ctx.active_org_id else None,
@@ -759,6 +810,10 @@ def require_branch_role(
         db.commit()
         raise AppError("NOT_FOUND", "not_found", 404)
 
+    if not action.startswith(("member.", "invitation.")) and not db.scalar(
+        text("SELECT appointments_enabled FROM organizations WHERE id=:o"), {"o": org_id}
+    ):
+        raise AppError("FEATURE_DISABLED", "authorization", 403)
     role = cast(Role, grant.role)
     require_owner_mfa(ctx.mfa_strength, role)
     if (

@@ -45,7 +45,10 @@ def build_error_response(code: str, kind: str, status_code: int) -> JSONResponse
 def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(AppError)
     async def handle_app_error(_request: Request, exc: AppError) -> JSONResponse:
-        return build_error_response(exc.code, exc.kind, exc.status_code)
+        response = build_error_response(exc.code, exc.kind, exc.status_code)
+        if exc.code=="RESOURCE_BUSY" or exc.status_code==429:
+            response.headers["Retry-After"]="60" if exc.status_code==429 else "1"
+        return response
 
     @app.exception_handler(StarletteHTTPException)
     async def handle_http_error(_request: Request, exc: StarletteHTTPException) -> JSONResponse:

@@ -145,7 +145,7 @@ def test_m1_01_provisioning_invite_resend_accept_and_revocation() -> None:
             "timezone": "Asia/Kolkata",
             "initialBranch": {"displayName": "Main Desk", "code": "M1"},
             "entitlements": {"appointmentsEnabled": True},
-            "initialOwner": {"intendedRecipientHint": "owner-hint", "displayName": "Owner One"},
+            "initialOwner": {"intendedRecipientHint": str(acct_owner), "displayName": "Owner One"},
         }
         denied = client.post(
             "/api/v1/platform/organizations",
@@ -229,7 +229,7 @@ def test_m1_01_provisioning_invite_resend_accept_and_revocation() -> None:
             json={
                 "role": "RECEPTION",
                 "branchIds": [branch_id],
-                "intendedRecipientHint": "rec-hint",
+                "intendedRecipientHint": str(acct_staff),
             },
             headers={
                 "Origin": ORIGIN,
@@ -246,7 +246,7 @@ def test_m1_01_provisioning_invite_resend_accept_and_revocation() -> None:
             json={
                 "role": "RECEPTION",
                 "branchIds": [branch_id],
-                "intendedRecipientHint": "rec-hint",
+                "intendedRecipientHint": str(acct_staff),
                 "resendOfInvitationId": inv1_id,
             },
             headers={
@@ -272,6 +272,17 @@ def test_m1_01_provisioning_invite_resend_accept_and_revocation() -> None:
         assert old_try.status_code == 404
         assert old_try.json()["error"]["code"] == "INVITATION_INVALID"
 
+        wrong = client.post(
+            "/api/v1/invitations/accept",
+            json={"token": inv2.json()["token"]},
+            headers={
+                "Cookie": f"{SESSION_COOKIE_NAME}={new_owner_sess}",
+                "Origin": ORIGIN,
+                CSRF_HEADER_NAME: new_owner_csrf,
+                "Idempotency-Key": generate_opaque_token(16),
+            },
+        )
+        assert wrong.status_code == 404
         # 6. Staff accepts new invite -> session rotated; duplicate redeem fails 404.
         ok_try = client.post(
             "/api/v1/invitations/accept",
@@ -300,6 +311,15 @@ def test_m1_01_provisioning_invite_resend_accept_and_revocation() -> None:
             },
         )
         assert last_own.status_code == 409
+        from sqlalchemy.exc import IntegrityError
+
+        with (
+            pytest.raises(IntegrityError, match="LAST_OWNER_PROTECTED"),
+            migrator_engine.begin() as admin,
+        ):
+            admin.execute(
+                text("UPDATE accounts SET status='SUSPENDED' WHERE id=:a"), {"a": acct_owner}
+            )
         assert last_own.json()["error"]["code"] == "LAST_OWNER_PROTECTED"
 
         # 8. Owner revokes receptionist -> staff session immediately returns 401 (IDN16).
@@ -325,7 +345,7 @@ def test_m1_01_provisioning_invite_resend_accept_and_revocation() -> None:
             json={
                 "role": "DOCTOR",
                 "branchIds": [branch_id],
-                "intendedRecipientHint": "doc-hint",
+                "intendedRecipientHint": str(acct_staff),
             },
             headers={
                 "Origin": ORIGIN,
@@ -394,9 +414,7 @@ def test_m1_01_provisioning_invite_resend_accept_and_revocation() -> None:
                     text("DELETE FROM memberships WHERE org_id = :o"), {"o": created_org_id}
                 )
                 conn.execute(text("DELETE FROM branches WHERE org_id = :o"), {"o": created_org_id})
-                conn.execute(
-                    text("DELETE FROM organizations WHERE id = :o"), {"o": created_org_id}
-                )
+                conn.execute(text("DELETE FROM organizations WHERE id = :o"), {"o": created_org_id})
             conn.execute(
                 text("DELETE FROM platform_operators WHERE account_id = :a"), {"a": acct_op}
             )
@@ -461,10 +479,10 @@ def test_m1_01_concurrent_invite_accept_and_last_owner_races() -> None:
                 """
                 INSERT INTO invitations (
                     id, org_id, branch_id, token_digest, role, status,
-                    issued_by_membership_id, expires_at
+                    issued_by_membership_id, intended_recipient_hint, expires_at
                 ) VALUES (
                     :inv, :o, :b, :d, 'RECEPTION', 'PENDING',
-                    :m, :exp
+                    :m, :recipient, :exp
                 )
                 """
             ),
@@ -473,6 +491,7 @@ def test_m1_01_concurrent_invite_accept_and_last_owner_races() -> None:
                 "o": org_id,
                 "b": branch_id,
                 "d": sha256_hex(raw_token),
+                "recipient": str(acct_u1),
                 "m": mem_a,
                 "exp": now + timedelta(hours=24),
             },
@@ -494,7 +513,7 @@ def test_m1_01_concurrent_invite_accept_and_last_owner_races() -> None:
             conn, acct_id=acct_u1, realm="clinic", mfa_strength="standard"
         )
         sid_u2, tok_u2, _ = _make_session(
-            conn, acct_id=acct_u2, realm="clinic", mfa_strength="standard"
+            conn, acct_id=acct_u1, realm="clinic", mfa_strength="standard"
         )
 
     try:
@@ -531,7 +550,7 @@ def test_m1_01_concurrent_invite_accept_and_last_owner_races() -> None:
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             f1 = pool.submit(_accept, acct_u1, sid_u1, tok_u1)
-            f2 = pool.submit(_accept, acct_u2, sid_u2, tok_u2)
+            f2 = pool.submit(_accept, acct_u1, sid_u2, tok_u2)
             results = sorted([f1.result(), f2.result()])
         assert results == ["INVITATION_INVALID", "OK"], f"Unexpected accept race: {results}"
 
@@ -574,9 +593,8 @@ def test_m1_01_concurrent_invite_accept_and_last_owner_races() -> None:
             r1 = pool.submit(_revoke, acct_a, sid_a, mem_b)
             r2 = pool.submit(_revoke, acct_b, sid_b, mem_a)
             rev_results = sorted([r1.result(), r2.result()])
-        assert rev_results == ["LAST_OWNER_PROTECTED", "OK"], (
-            f"Unexpected owner race: {rev_results}"
-        )
+        # The losing actor is now rejected at authorization, before the ownership test.
+        assert rev_results == ["OK", "SESSION_REVOKED"], f"Unexpected owner race: {rev_results}"
     finally:
         with migrator_engine.begin() as conn:
             accts = [acct_a, acct_b, acct_u1, acct_u2]

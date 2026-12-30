@@ -28,6 +28,8 @@ class ContextResponse(StrictModel):
     activeBranchId: str | None
     scopeVersion: int
     availableBranches: list[BranchProjection]
+    platformCapabilities: list[str] = Field(default_factory=list)
+    recentBranchId: str | None = None
     mfaStrength: MfaStrength
     mfaVerifiedAt: datetime
     idleExpiresAt: datetime
@@ -51,8 +53,39 @@ class InvitationIssueRequest(StrictModel):
     resendOfInvitationId: str | None = None
 
 
+class DeskSession(StrictModel):
+    sessionId: str
+    practitioner: str
+    startsAt: datetime
+    endsAt: datetime
+    mode: str
+    capacity: int
+    remainingCapacity: int
+    delayMinutes: int
+    status: str
+
+
 class DeskShellResponse(StrictModel):
     orgId: str
     branchId: str
     role: Role
-    sessions: list[dict[str, object]]
+    sessions: list[DeskSession]
+
+
+class MemberSummary(StrictModel):
+    membershipId: str
+    accountId: str
+    role: Role
+    version: int
+
+
+class InvitationSummary(StrictModel):
+    invitationId: str
+    recipient: str
+    role: Role
+    expiresAt: datetime
+
+
+class BranchTeam(StrictModel):
+    members: list[MemberSummary]
+    invitations: list[InvitationSummary]

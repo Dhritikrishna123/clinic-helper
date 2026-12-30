@@ -38,19 +38,43 @@ class Client:
             endpoints[name] = url
         return endpoints
 
-    def authorize_url(self, state: str, nonce: str, challenge: str) -> str:
+    def authorize_url(
+        self, state: str, nonce: str, challenge: str, method: str = "password"
+    ) -> str:
+        scope = "openid"
+        if self.local_methods:
+            route = {
+                "setup": "otp",
+                "register": "otp",
+                "update": "continue",
+                "change": "passkey",
+                "device": "passkey",
+                "codes": "passkey",
+            }.get(method, method)
+            scope += " desk-" + route
+        elif method != "password":
+            raise AppError("LOGIN_METHOD_UNAVAILABLE", "authentication", 400)
         try:
             with httpx.Client(timeout=5, trust_env=False) as http:
                 endpoint = self.metadata(http)["authorization_endpoint"]
         except (httpx.HTTPError, KeyError, ValueError, TypeError) as exc:
             raise AppError("PROVIDER_UNAVAILABLE", "server", 503) from exc
+        action = {
+            "setup": "webauthn-register-passwordless",
+            "device": "webauthn-register-passwordless",
+            "change": "UPDATE_PASSWORD",
+            "update": "UPDATE_PASSWORD",
+            "codes": "CONFIGURE_TOTP",
+            "register": "CONFIGURE_TOTP",
+        }.get(method)
         return (
             endpoint
             + "?"
             + urlencode(
                 {
                     "response_type": "code",
-                    "scope": "openid",
+                    "scope": scope,
+                    **({"kc_action": action} if action else {}),
                     "client_id": self.audience,
                     "redirect_uri": self.callback,
                     "state": state,
@@ -58,7 +82,7 @@ class Client:
                     "code_challenge_method": "S256",
                     "code_challenge": challenge,
                     "max_age": 0,
-                    "prompt": "login",
+                    "prompt": "create" if method == "register" else "login",
                 }
             )
         )
@@ -98,7 +122,9 @@ class Client:
                     raise ValueError("Unknown signing key")
                 key = jwt.PyJWK.from_dict(candidates[0])
                 return JwtOidcVerifier(
-                    expected_issuer=self.issuer, expected_audience=self.audience
+                    expected_issuer=self.issuer,
+                    expected_audience=self.audience,
+                    require_local_webauthn=self.local_methods,
                 ).verify_id_token(token, signing_key=key.key, expected_nonce=expected_nonce)
         except AppError:
             raise
@@ -113,6 +139,13 @@ class Client:
             httpx.HTTPStatusError,
         ) as exc:
             raise AppError("AUTH_CALLBACK_INVALID", "authentication", 401) from exc
+
+    @property
+    def local_methods(self) -> bool:
+        return get_settings().environment == "development" and self.issuer in {
+            "http://localhost:8080/realms/clinic-local",
+            "http://localhost:8080/realms/platform-local",
+        }
 
 
 def configured_client(realm: str) -> Client:
