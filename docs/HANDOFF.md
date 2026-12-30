@@ -1,5 +1,7 @@
 # Engineering handoff
 
+**DEP-01** Refresh the backend environment from `backend/requirements.lock` and reinstall the editable package before starting the demo. No migration is required for this update. See [dependency verification](IMPLEMENTATION.md#dep-01).
+
 Pre-M5 [023 R1–R6](../specs/023-reception-followup.md) implemented locally. See [evidence](IMPLEMENTATION.md) for the live blind trial, session verification and remaining pilot checks. M5 has not started.
 
 **Current state** - M4-01 and M4-02 implemented locally on 0015_finance. See [payment policy](../specs/020-payment-policy.md) and [finance API](../specs/021-finance-api.md). See [staff workflows](../specs/019-workflows.md). See [session changes](../specs/018-session-changes.md). See [queue contract](../specs/017-queue.md), [API](API.md), [evidence](IMPLEMENTATION.md) and [M2-03 review closure](M2_03_REVIEW.md). Mistaken-call correction is disabled pending approval of [016](../specs/016-mistaken-call.md). Synthetic data only.

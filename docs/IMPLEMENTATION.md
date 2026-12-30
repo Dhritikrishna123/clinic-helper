@@ -1,5 +1,15 @@
 # Implementation evidence
 
+## DEP-01
+
+CI run 52767757476 flagged Starlette 0.46.2 and pytest 8.4.2. FastAPI 0.115.14 constrained Starlette below the patched line. The lock now selects FastAPI 0.170.6, Starlette 1.11.2 and pytest 9.2.0. The audit command and advisory policy are unchanged.
+
+- A fresh virtual environment passed `pip check`, Ruff and mypy. The CI lockfile audit reported no known vulnerabilities.
+- Regenerated OpenAPI and TypeScript definitions expose optional framework validation metadata. The patient validation regression asserts the exact 422 envelope, request ID and no-store header with no submitted values. Frontend type checking passed.
+- The workflow test flagged a short fee marker in a queue response. A synthetic UUID reproduces the false positive. Short markers now skip UUID values while full protected identifiers are still checked against the original response. Regression cases cover fee keys, amounts, phone suffixes and forbidden IDs.
+- All 80 backend tests passed on disposable PostgreSQL 16.6 with BOOKING_DEADLOCK=1 and deadlock_timeout=75ms. The refreshed demo returned ready.
+- Follow up on the Starlette TestClient warning about its httpx adapter when updating test tooling.
+
 The latest entries describe the current implementation. Historical entries preserve the state and limitations at the time of each review. Use the [task queue](TASKS.md) for open work.
 
 ## DOC-01 · Repository documentation

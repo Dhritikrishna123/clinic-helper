@@ -30,6 +30,7 @@ References use [product IDs](PRD.md), [A cases](../specs/001-acceptance.md) and 
 | M4-01 | DONE locally | M3-03 | [P06 policy](../specs/020-payment-policy.md), desk collections and owner reversals. Synthetic only. Verify A14, A17 and T17. |
 | M4-02 | DONE locally | M4-01 | P06. Local-day reports, configurable doctor splits and reconciliation under A17. Verify posting boundaries, immutable history and restricted access. |
 | DOC-01 | DONE | M4-02 | Consolidate contributor guides and check repository links. No release approval. |
+| DEP-01 | DONE | DOC-01 | Resolve Python dependency advisories from CI run 52767757476. Verify clean install, audit, contract drift, database tests and access denials without suppressions. |
 | M5-01 | TODO | M4-02 | P08. Run [capacity](SCALABILITY.md), [monitoring](OBSERVABILITY.md), restore and incident exercises. Record T18–T20 and unresolved risks. |
 | M5-02 | TODO | M5-01 | P08. Review [privacy](PRIVACY.md), independent access review, all enabled A and T cases and rollback evidence. Issue readiness decision only. No deployment. |
 
