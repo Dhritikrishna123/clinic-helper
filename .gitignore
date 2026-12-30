@@ -42,3 +42,17 @@ infra/keycloak/theme/login/resources/*.woff2
 infra/keycloak/theme/login/resources/practice.svg
 .dev-pids.json
 .dev-logs/
+
+# Local backups, browser authentication state and test artifacts
+*.dump
+*.sql.gz
+*.sqlite
+*.sqlite3
+*.p12
+*.pfx
+/backups/
+/exports/
+frontend/playwright/.auth/
+frontend/blob-report/
+frontend/.auth/
+*.trace.zip
